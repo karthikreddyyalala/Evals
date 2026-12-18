@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ky-retrieval-evals"
+dynamic = ["version"]
+description = "Offline paired retrieval comparisons"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.setuptools]
+packages = ["ky_evals"]
+
+[tool.setuptools.dynamic]
+version = {attr = "ky_evals.__version__"}

@@ -1,0 +1,97 @@
+# Evals · offline retrieval comparisons
+
+**Two search systems can have identical averages and fail different users.** This Python tool compares ranked document IDs case by case. The example catches a refund regression even though both versions have 75% mean recall.
+
+## Try the first phase
+
+Use Python 3.10+ from this directory. No install, external service, model or API key is needed.
+
+```sh
+python -m unittest discover -v
+python -m ky_evals run examples/suite.json examples/cases.jsonl examples/base.jsonl examples/new.jsonl
+```
+
+To make your own plan, run the following in a UTF-8 shell, inspect the JSON, then use the saved path as the first argument to run.
+
+```sh
+python -m ky_evals plan --goal "Find relevant support articles" --k 3 > suite.json
+```
+
+Without dimension flags the original four-metric plan is generated. The goal documents intent. Only explicit dimensions select metrics. Confirm that document retrieval is your task. All four metrics use the same cutoff. Use JSON Lines with exactly the keys below, one object per line.
+
+| File | Example line |
+|---|---|
+| Reviewed labels | `{"case_id":"policy","corpus":"demo-v1","relevant":["A","C"]}` |
+| Baseline | `{"case_id":"policy","corpus":"demo-v1","ranked":["A","B","D"]}` |
+| Candidate | `{"case_id":"policy","corpus":"demo-v1","ranked":["C","A","D"]}` |
+
+Include every case once in each file. The corpus revision must match across all three records per case. IDs are exact, nonblank strings. Duplicate document IDs are errors even beyond the cutoff. Convert chunk rankings to document rankings upstream if necessary. Only supply a nonempty list of relevant IDs when labels are complete. The program cannot tell if you omitted a relevant document.
+
+- Use JSON null for missing or partial labels. An empty relevance list means reviewed and unanswerable. Both are excluded from averages and shown separately in rows.
+- A run with no usable evidence returns null means. Coverage is scored pairs divided by all pairs. No quality verdict is issued. By default exit 0 means execution completed, even with regressions. Invalid input exits 2.
+- Keep reports local if IDs or goals are sensitive. Input hashes identify bytes, not label quality. All files are read into memory.
+
+## Lesson 1 · read the output
+
+| Case | Baseline recall@3 | Candidate recall@3 | Explanation |
+|---|---:|---:|---|
+| policy | 1/2 | 2/2 | Found C |
+| refund | 2/2 | 1/2 | Lost F |
+| unreviewed | — | — | No labels |
+
+Coverage is 2/3. Compare the two scored rows before looking at the mean. The refund case appears in regressions.recall even though the mean difference is zero.
+
+For the first baseline row A is the single relevant hit. Precision is 1/3 because we requested three slots. Recall is 1/2 because two documents were relevant. Reciprocal rank (rr) is 1 because A was first. Binary NDCG divides the sum of 1/log2(rank+1) over hits by the same sum under an ideal ranking, placing all possible hits first. Ranks start at 1. No hits gives zero for all four measures on an answerable query. The arithmetic mean of rr is MRR at the cutoff. Means give every scored query equal weight. Delta is candidate minus baseline.
+
+**Exercise** — Move A to third position in a copy of the baseline file. Which two scores should stay fixed? Check your prediction by rerunning. See [the scoring code](ky_evals/metrics.py), [its tests](tests/test_metrics.py) and [the project plan](docs/plan.md).
+
+## Development
+
+Write a small failing test, run it, implement the behavior and rerun the suite before refactoring. Keep changes to metric definitions versioned. For a new evaluator, document the formula, evidence required, reference examples, failure modes and limits. See [Stanford IR chapter 8](https://nlp.stanford.edu/IR-book/pdf/irbookonlinereading.pdf#page=192) for retrieval foundations.
+
+This preview does not test generated answers, connect to a live application, certify deployment readiness or infer requirements from prose.
+
+## Phase 2 · select checks from evidence
+
+For a support assistant, ask two separate questions. Did search find the necessary articles? Did a useful article appear early? Only the first question needs recall. The second needs reciprocal rank.
+
+```sh
+python -m ky_evals plan --goal "Find support articles quickly" --k 3 --dimension coverage --dimension first_hit --evidence ranked_ids --evidence complete_labels > reviewed.json
+python -m ky_evals run reviewed.json examples/cases.jsonl examples/base.jsonl examples/new.jsonl
+```
+
+| Requirement flag | Selected measure | Blind spot |
+|---|---|---|
+| coverage | Recall@K | Ignores ordering inside K |
+| first_hit | Reciprocal rank@K | Ignores later useful results |
+| precision | Precision@K | Missing slots lower the score |
+| ranking | Binary nDCG@K | All relevant items have equal gain |
+
+The generated plan includes definitions, versions, limitations and source links. Inspect it before replay. The runner regenerates the expected plan and rejects differences. This detects inconsistent definitions but does not authenticate the plan or prove human approval.
+
+Try removing `--evidence complete_labels` or adding `--dimension faithfulness`. The planner explains each blocker. A blocked draft cannot run, even when some checks are supported. Declaring complete labels means they are available for the scored subset. Unknown cases still require explicit null labels. Report coverage measures the fraction of cases scored, distinct from the coverage requirement measuring document recall.
+
+See [metric definitions](ky_evals/registry.py), [decision rules](ky_evals/planning.py) and [integration tests](tests/test_plan_cli.py). The guided planner uses explicit inputs. It does not infer that a policy answer is correct from a retrieval score.
+
+## Phase 3 · prepare a dataset
+
+Two reviewers can disagree about which sources are necessary. To preserve that uncertainty, compile the annotations before comparing runs.
+
+```sh
+python -m ky_evals prepare examples/annotations.jsonl > cases.jsonl
+python -m ky_evals run examples/suite.json cases.jsonl examples/base.jsonl examples/new.jsonl --html > report.html
+```
+
+Open report.html locally. It includes case-level differences and hashes, so review IDs and the goal before sharing. Each JSONL annotation has case_id, corpus, reviewer and relevant fields. Two or more distinct reviewer IDs must agree on the complete set. A single review, disagreement or missing labels produces null. Empty sets mean the reviewers explicitly found no relevant documents. IDs are supplied by the caller and do not authenticate a reviewer.
+
+Add `--strict` to run for an opt-in CI check. Exit 1 flags any selected score decreasing on any case or incomplete coverage, including unanswerable cases. Exit 2 means invalid input. This policy is deliberately conservative, and the demo triggers it. Use a separate answerability suite if abstention is the intended behavior.
+
+## Phases 4–5 · audit an existing judge
+
+```sh
+python -m ky_evals calibrate examples/judgments.jsonl
+```
+
+Record one human decision and one judge decision per independent case. Both labels must be pass or fail. Failure is the positive class. Of two human-identified failures in this synthetic fixture, the judge catches one and misses case-2. Recall is 1/2. Only one of its three flags was a true failure, so precision is 1/3. The very wide 95% Wilson interval illustrates why two failures cannot establish reliable detection. The interval assumes independent trials. Cohen's kappa measures agreement adjusted for expected chance agreement. Undefined quantities are JSON null.
+
+This is an offline audit of recorded verdicts. It neither calls a model nor trains one. Keep calibration examples separate from held-out tests and version the judge and rubric externally. The project plan describes future capabilities. All examples here are fictional.
