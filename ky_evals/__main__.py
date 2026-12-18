@@ -1,0 +1,143 @@
+"""Create a reviewable retrieval plan or replay it on paired JSONL runs."""
+import argparse
+import hashlib
+from io import StringIO
+import json
+import sys
+from pathlib import Path
+
+from . import __version__
+from .planning import recommend
+from .registry import METRICS, describe
+
+
+def plan(goal, k, dimensions=None, evidence=None):
+    if type(k) is not int or k < 1:
+        raise ValueError("k must be a positive integer")
+    if not isinstance(goal, str) or not goal.strip():
+        raise ValueError("goal must be nonblank text")
+    spec = {
+        "task": "binary_document_retrieval_v1",
+        "goal": goal,
+        "precision_rule": "hits divided by k, missing slots count as misses",
+        "k": k,
+        "metrics": list(METRICS),
+        "requires": "Complete document relevance labels and paired rankings",
+        "limits": "Does not measure answer accuracy or faithfulness",
+    }
+
+    if dimensions is None and evidence is None:
+        return spec
+    if dimensions is None:
+        raise ValueError("--evidence requires --dimension")
+    if evidence is None:
+        evidence = []
+    selection = recommend(dimensions, evidence)
+    spec.update(selection, task="binary_document_retrieval_v2",
+                dimensions=dimensions, evidence=evidence,
+                definitions={m: describe(m) for m in selection["metrics"]})
+    return spec
+
+
+def unique_keys(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate key {key}")
+        obj[key] = value
+    return obj
+
+
+def parse_records(name, text):
+    result = []
+    for line_no, line in enumerate(StringIO(text), 1):
+        try:
+            result.append(json.loads(line, object_pairs_hook=unique_keys))
+        except ValueError as error:
+            raise ValueError(f"{name} line {line_no}: {error}") from error
+    return result
+
+
+def replay(args):
+    from .compare import compare
+    from .metrics import score
+
+    hashes = {}
+
+    def load(name):
+        data = getattr(args, name).read_bytes()
+        hashes[name] = hashlib.sha256(data).hexdigest()
+        return data.decode("utf-8")
+
+    def records(name):
+        return parse_records(name, load(name))
+
+    spec = json.loads(load("plan"), object_pairs_hook=unique_keys)
+    if not isinstance(spec, dict) or "goal" not in spec or "k" not in spec:
+        raise ValueError("invalid retrieval plan")
+    if spec != plan(spec["goal"], spec["k"], spec.get("dimensions"), spec.get("evidence")):
+        raise ValueError("unsupported plan, regenerate with the plan command")
+    if spec.get("blocked"):
+        raise ValueError(f"blocked plan: {spec['blocked']}")
+    report = compare(records("cases"), records("baseline"), records("candidate"),
+                     spec["k"], scorer=score, metrics=spec["metrics"])
+    regressions = {
+        metric: [row["case_id"] for row in report["rows"]
+                 if row["baseline"]["status"] == "ok"
+                 and row["candidate"][metric] < row["baseline"][metric]]
+        for metric in spec["metrics"]
+    }
+    return dict(report, plan=spec, version=__version__, sha256=hashes,
+                regressions=regressions)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    draft = commands.add_parser("plan", help="draft a retrieval suite")
+    draft.add_argument("--goal", required=True)
+    draft.add_argument("--k", type=int, required=True)
+    draft.add_argument("--dimension", action="append",
+                       help="repeat for coverage, precision, first_hit or ranking")
+    draft.add_argument("--evidence", action="append",
+                       help="repeat to declare ranked_ids and complete_labels")
+    run = commands.add_parser("run", help="replay a reviewed plan")
+    for name in ("plan", "cases", "baseline", "candidate"):
+        run.add_argument(name, type=Path)
+    run.add_argument("--html", action="store_true", help="emit standalone HTML")
+    run.add_argument("--strict", action="store_true",
+                      help="exit 1 for incomplete coverage or any per-case regression")
+    for name, help_text in (("prepare", "compile reviewer annotations into cases"),
+                            ("calibrate", "audit recorded judge decisions")):
+        commands.add_parser(name, help=help_text).add_argument("input", type=Path)
+    args = parser.parse_args()
+    status = 0
+    try:
+        if args.command == "plan":
+            result = plan(args.goal, args.k, args.dimension, args.evidence)
+        elif args.command == "run":
+            result = replay(args)
+            if args.strict and (result["scored"] != result["total"]
+                                or any(result["regressions"].values())):
+                status = 1
+            if args.html:
+                from .report import render
+                sys.stdout.buffer.write(render(result).encode("utf8"))
+                return status
+        else:
+            rows = parse_records(args.command, args.input.read_text(encoding="utf8"))
+            if args.command == "prepare":
+                from .dataset import compile_cases
+                for case in compile_cases(rows):
+                    print(json.dumps(case))
+                return 0
+            from .calibration import calibrate
+            result = calibrate(rows)
+        print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    return status
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
