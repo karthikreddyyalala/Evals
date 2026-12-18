@@ -51,3 +51,33 @@ class DatasetTests(unittest.TestCase):
             for value in invalid:
                 with self.subTest(field=field, value=value), self.assertRaises(ValueError):
                     compile_cases([{**valid, field: value}])
+
+
+class AuditTests(unittest.TestCase):
+    def test_explains_every_review_outcome(self):
+        from ky_evals.dataset import audit_cases
+        records = [
+            review("r1", ["A"], "good"), review("r2", ["A"], "good"),
+            review("r1", [], "empty"), review("r2", [], "empty"),
+            review("r1", ["A"], "single"),
+            review("r1", None, "missing"), review("r2", ["B"], "missing"),
+            review("r1", ["A"], "conflict"), review("r2", ["B"], "conflict"),
+        ]
+        result = audit_cases(records)
+        self.assertEqual(result["total"], 5)
+        self.assertEqual(result["ready"], 2)
+        self.assertEqual(result["ready_fraction"], .4)
+        self.assertEqual(result["counts"], {
+            "agreed": 1, "unanswerable": 1, "too_few_reviews": 1,
+            "incomplete_review": 1, "disagreement": 1,
+        })
+        self.assertEqual([r["status"] for r in result["rows"]],
+                         ["agreed", "unanswerable", "too_few_reviews",
+                          "incomplete_review", "disagreement"])
+        self.assertEqual([r["review_count"] for r in result["rows"]], [2, 2, 1, 2, 2])
+        self.assertNotIn("reviewer", result["rows"][0])
+
+    def test_invalid_records_rejected(self):
+        from ky_evals.dataset import audit_cases
+        with self.assertRaises(ValueError):
+            audit_cases([review("r1", ["A"]), review("r1", ["B"])])
