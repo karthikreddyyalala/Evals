@@ -1,0 +1,6 @@
+{"case_id":"policy","corpus":"demo-v1","reviewer":"r1","relevant":["A","C"]}
+{"case_id":"policy","corpus":"demo-v1","reviewer":"r2","relevant":["C","A"]}
+{"case_id":"refund","corpus":"demo-v1","reviewer":"r1","relevant":["E","F"]}
+{"case_id":"refund","corpus":"demo-v1","reviewer":"r2","relevant":["E","F"]}
+{"case_id":"unreviewed","corpus":"demo-v1","reviewer":"r1","relevant":["B"]}
+{"case_id":"unreviewed","corpus":"demo-v1","reviewer":"r2","relevant":[]}

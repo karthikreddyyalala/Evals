@@ -1,0 +1,7 @@
+{"case_id":"case-1","human":"fail","judge":"fail"}
+{"case_id":"case-2","human":"fail","judge":"pass"}
+{"case_id":"case-3","human":"pass","judge":"fail"}
+{"case_id":"case-4","human":"pass","judge":"fail"}
+{"case_id":"case-5","human":"pass","judge":"pass"}
+{"case_id":"case-6","human":"pass","judge":"pass"}
+{"case_id":"case-7","human":"pass","judge":"pass"}

@@ -1,0 +1,37 @@
+{
+  "blocked": {},
+  "definitions": {
+    "recall": {
+      "definition": "Divide relevant hits in the first K positions by all relevant documents.",
+      "limitations": "Requires complete relevance labels and a nonempty relevant set.",
+      "name": "Recall@K",
+      "source": "https://nlp.stanford.edu/IR-book/pdf/irbookonlinereading.pdf#page=192",
+      "version": "1.0.0"
+    },
+    "rr": {
+      "definition": "Use 1 / rank of the first relevant hit, starting at rank 1. Score zero if there is no hit in the first K positions.",
+      "limitations": "Ignores every relevant document after the first hit.",
+      "name": "Reciprocal rank@K",
+      "source": "https://ir-measur.es/en/latest/measures.html",
+      "version": "1.0.0"
+    }
+  },
+  "dimensions": [
+    "coverage",
+    "first_hit"
+  ],
+  "evidence": [
+    "ranked_ids",
+    "complete_labels"
+  ],
+  "goal": "Find support articles quickly",
+  "k": 3,
+  "limits": "Does not measure answer accuracy or faithfulness",
+  "metrics": [
+    "recall",
+    "rr"
+  ],
+  "precision_rule": "hits divided by k, missing slots count as misses",
+  "requires": "Complete document relevance labels and paired rankings",
+  "task": "binary_document_retrieval_v2"
+}

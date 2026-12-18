@@ -1,0 +1,3 @@
+{"case_id":"policy","corpus":"demo-v1","relevant":["A","C"]}
+{"case_id":"refund","corpus":"demo-v1","relevant":["E","F"]}
+{"case_id":"unreviewed","corpus":"demo-v1","relevant":null}

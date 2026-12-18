@@ -1,0 +1,14 @@
+{
+  "goal": "Find policy documents",
+  "k": 3,
+  "limits": "Does not measure answer accuracy or faithfulness",
+  "metrics": [
+    "precision",
+    "recall",
+    "rr",
+    "ndcg"
+  ],
+  "precision_rule": "hits divided by k, missing slots count as misses",
+  "requires": "Complete document relevance labels and paired rankings",
+  "task": "binary_document_retrieval_v1"
+}
