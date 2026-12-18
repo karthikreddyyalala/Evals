@@ -31,3 +31,14 @@ class Workflow(unittest.TestCase):
         blocked = self.cli(*inputs, "--strict")
         self.assertEqual(blocked.returncode, 1, blocked.stderr)
         self.assertEqual(json.loads(blocked.stdout)["scored"], 2)
+
+    def test_audit_cli(self):
+        import hashlib
+        path = Path("examples/annotations.jsonl")
+        res = self.cli("audit", str(path))
+        self.assertEqual(res.returncode, 0, res.stderr)
+        audit = json.loads(res.stdout)
+        self.assertEqual(audit["total"], 3)
+        self.assertEqual(audit["ready"], 2)
+        self.assertEqual(audit["sha256"], hashlib.sha256(path.read_bytes()).hexdigest())
+        self.assertEqual(audit["rows"][2]["status"], "disagreement")

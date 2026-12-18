@@ -108,6 +108,7 @@ def main():
     run.add_argument("--strict", action="store_true",
                       help="exit 1 for incomplete coverage or any per-case regression")
     for name, help_text in (("prepare", "compile reviewer annotations into cases"),
+                            ("audit", "explain annotation readiness"),
                             ("calibrate", "audit recorded judge decisions")):
         commands.add_parser(name, help=help_text).add_argument("input", type=Path)
     args = parser.parse_args()
@@ -125,14 +126,19 @@ def main():
                 sys.stdout.buffer.write(render(result).encode("utf8"))
                 return status
         else:
-            rows = parse_records(args.command, args.input.read_text(encoding="utf8"))
+            raw = args.input.read_bytes()
+            rows = parse_records(args.command, raw.decode("utf8"))
             if args.command == "prepare":
                 from .dataset import compile_cases
                 for case in compile_cases(rows):
                     print(json.dumps(case))
                 return 0
-            from .calibration import calibrate
-            result = calibrate(rows)
+            if args.command == "audit":
+                from .dataset import audit_cases
+                result = dict(audit_cases(rows), sha256=hashlib.sha256(raw).hexdigest())
+            else:
+                from .calibration import calibrate
+                result = calibrate(rows)
         print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
     except (OSError, ValueError) as error:
         parser.error(str(error))

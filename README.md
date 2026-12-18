@@ -95,3 +95,11 @@ python -m ky_evals calibrate examples/judgments.jsonl
 Record one human decision and one judge decision per independent case. Both labels must be pass or fail. Failure is the positive class. Of two human-identified failures in this synthetic fixture, the judge catches one and misses case-2. Recall is 1/2. Only one of its three flags was a true failure, so precision is 1/3. The very wide 95% Wilson interval illustrates why two failures cannot establish reliable detection. The interval assumes independent trials. Cohen's kappa measures agreement adjusted for expected chance agreement. Undefined quantities are JSON null.
 
 This is an offline audit of recorded verdicts. It neither calls a model nor trains one. Keep calibration examples separate from held-out tests and version the judge and rubric externally. The project plan describes future capabilities. All examples here are fictional.
+
+### Inspect label readiness before scoring
+
+```sh
+python -m ky_evals audit examples/annotations.jsonl
+```
+
+The audit shows each case's review count, readiness reason and the SHA-256 of the annotation file. The fictional fixture has two ready cases and one disagreement. A reviewed empty set counts as ready for its separate unanswerable status. It is still excluded from retrieval means. Readiness checks agreement and completeness as declared by reviewers. It does not establish that their labels are factually correct. Resolve disagreements through independent review before scoring. When several blockers apply, the audit reports too few reviews first, then incomplete review, then disagreement.
