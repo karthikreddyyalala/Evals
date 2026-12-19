@@ -111,6 +111,10 @@ def main():
                             ("audit", "explain annotation readiness"),
                             ("calibrate", "audit recorded judge decisions")):
         commands.add_parser(name, help=help_text).add_argument("input", type=Path)
+    commands.add_parser("generate", help="draft retrieval probes from a use case").add_argument("input", type=Path)
+    template = commands.add_parser("review-template", help="create blank review annotations")
+    template.add_argument("input", type=Path)
+    template.add_argument("--reviewer", required=True)
     args = parser.parse_args()
     status = 0
     try:
@@ -127,7 +131,17 @@ def main():
                 return status
         else:
             raw = args.input.read_bytes()
+            if args.command == "generate":
+                from .generation import generate
+                for case in generate(json.loads(raw, object_pairs_hook=unique_keys)):
+                    print(json.dumps(case))
+                return 0
             rows = parse_records(args.command, raw.decode("utf8"))
+            if args.command == "review-template":
+                from .generation import review_template
+                for annotation in review_template(rows, args.reviewer):
+                    print(json.dumps(annotation))
+                return 0
             if args.command == "prepare":
                 from .dataset import compile_cases
                 for case in compile_cases(rows):
