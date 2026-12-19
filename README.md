@@ -95,3 +95,40 @@ python -m ky_evals calibrate examples/judgments.jsonl
 Record one human decision and one judge decision per independent case. Both labels must be pass or fail. Failure is the positive class. Of two human-identified failures in this synthetic fixture, the judge catches one and misses case-2. Recall is 1/2. Only one of its three flags was a true failure, so precision is 1/3. The very wide 95% Wilson interval illustrates why two failures cannot establish reliable detection. The interval assumes independent trials. Cohen's kappa measures agreement adjusted for expected chance agreement. Undefined quantities are JSON null.
 
 This is an offline audit of recorded verdicts. It neither calls a model nor trains one. Keep calibration examples separate from held-out tests and version the judge and rubric externally. The project plan describes future capabilities. All examples here are fictional.
+
+### Inspect label readiness before scoring
+
+```sh
+python -m ky_evals audit examples/annotations.jsonl
+```
+
+The audit shows each case's review count, readiness reason and the SHA-256 of the annotation file. The fictional fixture has two ready cases and one disagreement. A reviewed empty set counts as ready for its separate unanswerable status. It is still excluded from retrieval means. Readiness checks agreement and completeness as declared by reviewers. It does not establish that their labels are factually correct. Resolve disagreements through independent review before scoring. When several blockers apply, the audit reports too few reviews first, then incomplete review, then disagreement.
+
+## Generate candidate retrieval tests
+
+Describe one use case, its corpus revision, topics that the application should
+cover, and topics that the developer suspects are outside its scope.
+
+```sh
+python -m ky_evals generate examples/use_case.json > probes.jsonl
+python -m ky_evals review-template probes.jsonl --reviewer r1 > review-r1.jsonl
+python -m ky_evals review-template probes.jsonl --reviewer r2 > review-r2.jsonl
+```
+
+The example generates four candidate queries: two direct questions, one combined
+question and one possible out-of-scope question. The generator is deterministic
+and uses adjacent topic pairs rather than every possible combination. The goal
+is stored as context; the user supplies the domain topics. This is a first
+template-based generator, with no LLM calls. Review its language and coverage.
+
+Each ID fingerprints the exact query, goal, kind and corpus revision. Regenerate
+if the intended question or corpus changes. Use the query manifest to retrieve
+documents and record ranked IDs under the corresponding case IDs. Two reviewers
+independently inspect the corpus and fill their annotation files with complete
+relevant document IDs, a reviewed empty list, or null when uncertain. Combine
+the reviewed files, then use `audit` and `prepare` to produce the scoring cases.
+All blank templates start with null, including out-of-scope candidates. The
+generator does not know whether a topic actually has relevant documents.
+
+The example corpus is fictional. These probes establish initial coverage of
+declared topics. They do not constitute a representative production benchmark.
