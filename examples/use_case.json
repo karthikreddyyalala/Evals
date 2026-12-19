@@ -1,0 +1,6 @@
+{
+  "goal": "Find support policies",
+  "corpus": "demo-v1",
+  "topics": ["refund eligibility", "cancellation fees"],
+  "out_of_scope": ["weather forecasts"]
+}
