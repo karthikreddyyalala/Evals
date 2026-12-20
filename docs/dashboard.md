@@ -30,11 +30,14 @@ command when that module is available. The SDK is
 - A case is a regression if any selected metric dropped, even if another
   improved. An improvement has at least one increase and no decreases.
   Unchanged and excluded are distinct states.
-- The paired metric cards show means of the recorded usable scores, recomputed
+- The paired metric chart shows means of the recorded usable scores, recomputed
   from case rows rather than trusting a supplied aggregate. They do not
   recalculate scores from original document rankings.
-- Search case IDs and evidence text; filter by outcome and expand individual
-  case rows to see hit and missing document IDs.
+- Select any outcome or metric to inspect its case rows. Search case IDs and
+  evidence text, sort by delta or case ID, and expand visible cases to see hit
+  and missing document IDs. Press / to focus search.
+- The theme toggle switches between dark and light appearances. Motion respects
+  your browser's reduced-motion preference. The layout adapts to narrow screens.
 - The optional answer judgment panel shows the recorded verdict, rationale and
   evidence IDs, including abstentions. It is an independent dataset and is not
   silently joined to retrieval cases. One judge and rubric are required per
