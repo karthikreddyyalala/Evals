@@ -1,0 +1,4 @@
+[
+  {"id":"correctness","criterion":"Answer must agree with the independently reviewed reference.","evidence":"reference"},
+  {"id":"groundedness","criterion":"Material factual claims must be supported by the retrieved passages.","evidence":"context"}
+]
