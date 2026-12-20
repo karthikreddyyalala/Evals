@@ -112,6 +112,11 @@ def main():
                             ("calibrate", "audit recorded judge decisions")):
         commands.add_parser(name, help=help_text).add_argument("input", type=Path)
     commands.add_parser("generate", help="draft retrieval probes from a use case").add_argument("input", type=Path)
+    for name, help_text in (("generate-model", "draft probes using a supplied model"),
+                            ("collect", "collect live rankings using a supplied retriever")):
+        adapter = commands.add_parser(name, help=help_text)
+        adapter.add_argument("input", type=Path)
+        adapter.add_argument("--adapter", required=True, help="trusted local module:function")
     template = commands.add_parser("review-template", help="create blank review annotations")
     template.add_argument("input", type=Path)
     template.add_argument("--reviewer", required=True)
@@ -131,12 +136,23 @@ def main():
                 return status
         else:
             raw = args.input.read_bytes()
-            if args.command == "generate":
-                from .generation import generate
-                for case in generate(json.loads(raw, object_pairs_hook=unique_keys)):
+            if args.command in ("generate", "generate-model"):
+                from .generation import generate, generate_with_model
+                spec = json.loads(raw, object_pairs_hook=unique_keys)
+                if args.command == "generate-model":
+                    from .adapters import load_adapter
+                    cases = generate_with_model(spec, load_adapter(args.adapter))
+                else:
+                    cases = generate(spec)
+                for case in cases:
                     print(json.dumps(case))
                 return 0
             rows = parse_records(args.command, raw.decode("utf8"))
+            if args.command == "collect":
+                from .adapters import collect_rankings, load_adapter
+                for row in collect_rankings(rows, load_adapter(args.adapter)):
+                    print(json.dumps(row))
+                return 0
             if args.command == "review-template":
                 from .generation import review_template
                 for annotation in review_template(rows, args.reviewer):
