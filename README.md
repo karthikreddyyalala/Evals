@@ -181,3 +181,73 @@ JSONL to stdout. External callback side effects cannot be rolled back.
 Schema validation cannot prove that a model preserved the intended topic, that
 the application retrieved from the stated corpus revision, or that labels are
 correct. Review generated questions and evidence before interpreting scores.
+
+## Evaluate generated answers (observation mode)
+
+Retrieval scores and answer quality measure different things. A model can
+produce an incorrect answer even when the correct passage was retrieved.
+This workflow evaluates each answer against a versioned, user-defined rubric.
+
+```sh
+python -m ky_evals judge examples/answer_cases.jsonl --rubric examples/answer_rubric.json --adapter examples.answer_judge:complete --judge-id fixture-v1 > judgments.jsonl
+python -m ky_evals judge-review judgments.jsonl > humans.jsonl
+python -m ky_evals judge-calibrate humans.jsonl judgments.jsonl
+python -m ky_evals judge-compare judgments.jsonl judgments.jsonl
+```
+
+The fixture is a simple literal-match demonstration, not a real LLM judge.
+Use a trusted callback returning JSON with verdict (pass, fail or abstain),
+rationale and evidence_ids. The CLI does not transmit data by itself. Your
+callback may transmit questions, answers and evidence to your model provider;
+use synthetic or authorized redacted inputs, set provider timeouts and budgets,
+and record the exact judge model and prompt settings in judge-id.
+
+A rubric is an ordered JSON list of unique criterion IDs, criterion text and
+evidence type: reference (independently reviewed answer), context (retrieved
+passages) or question (question itself, e.g. responsiveness). A case contains
+case_id, corpus, question, answer, reference (text or null), and context (a
+list of passages with unique id and text). The judge sees only the selected
+evidence type. Missing required evidence creates an abstention without a model
+call. An empty generated answer is valid and can be evaluated. A context-based
+pass must cite an existing passage ID; this checks identity, not entailment.
+
+Human review templates contain fingerprints and blank labels. Reviewers should
+independently read the original case and rubric without seeing the judge verdict
+or rationale, then fill human with pass, fail, abstain or null. Calibration
+requires the same case and rubric fingerprints, reports binary agreement and
+failure detection separately for each criterion, and explicitly reports unscored
+cases and coverage. Do not interpret perfect agreement on a small fixture as
+evidence of production reliability. Use independent held-out reviewed examples.
+
+Compare two judgment files produced by the same judge and rubric over the same
+case IDs, questions, corpus revision and reference answers. Answers and retrieved
+passages may differ. Pass-to-fail transitions are regressions and fail-to-pass
+transitions improvements; a pair containing an abstention is unscored.
+There is no automatic release gate for model judgments. Keep the complete
+original cases, rubric, and judgment manifests; fingerprints detect mismatches,
+not authenticated provenance or omitted entire cases.
+
+Model judgments are imperfect, and prompt instructions do not guarantee
+resistance to malicious evidence. Validate rationale quality, citation support,
+judge bias and stability before using the results to influence release decisions.
+The evidence design draws on [ARES](https://arxiv.org/abs/2311.09476) (separate
+faithfulness and relevance dimensions) and [Judging LLM-as-a-Judge](https://arxiv.org/abs/2306.05685)
+(judge biases and limitations).
+
+### Check repeated judge stability
+
+Execute the same fixed case manifest, rubric and judge configuration on separate
+calls, saving each run. For example:
+
+```sh
+python -m ky_evals judge-stability judgments-1.jsonl judgments-2.jsonl judgments-3.jsonl
+```
+
+The report lists each case's verdict sequence, unanimous binary verdict count,
+unanimous abstentions, cases with changing verdicts, and binary coverage. Its
+conditional binary agreement is the fraction of fully binary-scored cases with
+unanimous verdicts across all supplied runs; it is null if no case qualifies.
+A perfectly consistent judge can still be consistently wrong. Run human
+calibration separately. Replaying copies of the same file proves nothing about
+repeatability, and the engine cannot prove the supplied runs were independent.
+Fingerprints must match exactly, including the answer and retrieved passages.

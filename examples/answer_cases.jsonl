@@ -1,0 +1,2 @@
+{"case_id":"returns","corpus":"fictional-support-v1","question":"What is the return window?","answer":"30 days","reference":"30 days","context":[{"id":"policy-1","text":"Returns accepted within 30 days."}]}
+{"case_id":"cancellation","corpus":"fictional-support-v1","question":"What is the cancellation fee?","answer":"$20","reference":"$10","context":[{"id":"policy-2","text":"The cancellation fee is $10."}]}
