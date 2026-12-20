@@ -35,6 +35,16 @@ class DashboardTests(unittest.TestCase):
         self.assertIn('aria-live="polite"', html)
         self.assertNotIn("http://", html)
 
+    def test_redesigned_metric_and_outcome_controls(self):
+        html = render_dashboard(fixture(), [JUDGE])
+        for fragment in ('id="theme-toggle"', 'data-theme="dark"', 'id="case-sort"',
+                         'id="case-metric"', 'data-select-metric="recall"',
+                         'data-select-outcome="regression"', 'data-delta-recall=',
+                         'id="case-expand"', 'id="case-reset"', 'prefers-reduced-motion',
+                         'Case outcomes', 'aria-label="Report navigation"'):
+            self.assertIn(fragment, html)
+        self.assertNotIn("At least one selected metric fell", html)
+
     def test_actual_csp_and_escaping(self):
         hostile = '</script><img src=x onerror=alert(1)>'
         report = fixture()
@@ -118,6 +128,49 @@ elements['judge-filter'].value='abstain';
 elements['judge-filter'].events.change();
 assert.deepEqual(judges.map(x=>x.hidden),[false,true]);
 assert.equal(elements['judge-count'].textContent,'1 of 2 shown');
+"""
+        subprocess.run(["node", "-e", harness], input=script, text=True, capture_output=True, check=True)
+
+    @unittest.skipUnless(shutil.which("node"), "Node only needed for optional script behavior test")
+    def test_extended_interactions(self):
+        script = re.search(r"<script>(.*?)</script>", render_dashboard(fixture()), re.S).group(1)
+        harness = r"""
+const assert=require('node:assert/strict'),fs=require('node:fs');
+function element(value='',attrs={},text=''){
+  return {value,attrs,textContent:text,events:{},hidden:false,open:false,
+    setAttribute(k,v){this.attrs[k]=v},getAttribute(k){return this.attrs[k]??null},
+    addEventListener(k,v){this.events[k]=v},focus(){this.focused=true}};
+}
+const cases=[
+  element('',{'data-state':'regression','data-case-name':'z','data-delta-recall':'-.4','data-delta-precision':'0'},'Z'),
+  element('',{'data-state':'improvement','data-case-name':'a','data-delta-recall':'.2','data-delta-precision':'.1'},'A'),
+  element('',{'data-state':'excluded','data-case-name':'b','data-delta-recall':'','data-delta-precision':''},'B')
+];
+const outcome=element('',{'data-select-outcome':'regression'});
+const metricLink=element('',{'data-select-metric':'precision'});
+const cells=[element('',{'data-case-metric':'recall'}),element('',{'data-case-metric':'precision'})];
+const root=element('',{'data-theme':'dark'});
+const list={rows:[],appendChild(row){this.rows=this.rows.filter(x=>x!==row);this.rows.push(row)}};
+const ids={'case-search':element(),'case-filter':element('all'),'case-count':element(),
+ 'case-reset':element(),'case-empty':element(),'case-metric':element('recall'),
+ 'case-sort':element('outcome'),'case-list':list,'case-expand':element(),
+ 'case-collapse':element(),'theme-toggle':element()};
+global.document={documentElement:root,getElementById:id=>ids[id],addEventListener(){},
+ querySelectorAll:s=>({'[data-state]':cases,'[data-select-outcome]':[outcome],
+ '[data-select-metric]':[metricLink],'[data-case-metric]':cells}[s]||[])};
+require('node:vm').runInThisContext(fs.readFileSync(0,'utf8'));
+assert.equal(root.attrs['data-enhanced'],'true');
+outcome.events.click();assert.equal(ids['case-filter'].value,'regression');
+assert.deepEqual(cases.map(x=>x.hidden),[false,true,true]);
+ids['case-expand'].events.click();assert.deepEqual(cases.map(x=>x.open),[true,false,false]);
+ids['case-collapse'].events.click();assert.equal(cases[0].open,false);
+ids['case-reset'].events.click();assert.equal(ids['case-count'].textContent,'3 of 3 shown');
+metricLink.events.click();assert.equal(ids['case-metric'].value,'precision');
+assert.equal(ids['case-sort'].value,'delta');assert.deepEqual(cells.map(x=>x.hidden),[true,false]);
+assert.equal(list.rows[2],cases[2]);
+ids['case-sort'].value='name';ids['case-sort'].events.change();assert.deepEqual(list.rows,[cases[1],cases[2],cases[0]]);
+ids['theme-toggle'].events.click();assert.equal(root.attrs['data-theme'],'light');assert.equal(ids['theme-toggle'].attrs['aria-pressed'],'true');
+ids['case-search'].value='NONEXISTENT';ids['case-search'].events.input();assert.equal(ids['case-empty'].hidden,false);
 """
         subprocess.run(["node", "-e", harness], input=script, text=True, capture_output=True, check=True)
 
