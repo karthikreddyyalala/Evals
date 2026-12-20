@@ -120,6 +120,16 @@ def main():
     template = commands.add_parser("review-template", help="create blank review annotations")
     template.add_argument("input", type=Path)
     template.add_argument("--reviewer", required=True)
+    judge = commands.add_parser("judge", help="record answer judgments with a supplied model")
+    judge.add_argument("input", type=Path)
+    judge.add_argument("--rubric", type=Path, required=True)
+    judge.add_argument("--adapter", required=True)
+    judge.add_argument("--judge-id", required=True)
+    commands.add_parser("judge-review", help="create blank human labels").add_argument("input", type=Path)
+    for name in ("judge-calibrate", "judge-compare"):
+        sub = commands.add_parser(name)
+        sub.add_argument("first", type=Path)
+        sub.add_argument("second", type=Path)
     args = parser.parse_args()
     status = 0
     try:
@@ -134,6 +144,12 @@ def main():
                 from .report import render
                 sys.stdout.buffer.write(render(result).encode("utf8"))
                 return status
+        elif args.command in ("judge-calibrate", "judge-compare"):
+            from .judge import calibrate_answers, compare_answers
+            first, second = (parse_records(str(path), path.read_text(encoding="utf8"))
+                             for path in (args.first, args.second))
+            result = (calibrate_answers(first, second) if args.command == "judge-calibrate"
+                      else compare_answers(first, second))
         else:
             raw = args.input.read_bytes()
             if args.command in ("generate", "generate-model"):
@@ -148,6 +164,17 @@ def main():
                     print(json.dumps(case))
                 return 0
             rows = parse_records(args.command, raw.decode("utf8"))
+            if args.command in ("judge", "judge-review"):
+                from .judge import judge_answers, human_template
+                if args.command == "judge":
+                    from .adapters import load_adapter
+                    rubric = json.loads(args.rubric.read_bytes(), object_pairs_hook=unique_keys)
+                    output = judge_answers(rows, rubric, load_adapter(args.adapter), args.judge_id)
+                else:
+                    output = human_template(rows)
+                for row in output:
+                    print(json.dumps(row))
+                return 0
             if args.command == "collect":
                 from .adapters import collect_rankings, load_adapter
                 for row in collect_rankings(rows, load_adapter(args.adapter)):
