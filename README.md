@@ -233,3 +233,21 @@ judge bias and stability before using the results to influence release decisions
 The evidence design draws on [ARES](https://arxiv.org/abs/2311.09476) (separate
 faithfulness and relevance dimensions) and [Judging LLM-as-a-Judge](https://arxiv.org/abs/2306.05685)
 (judge biases and limitations).
+
+### Check repeated judge stability
+
+Execute the same fixed case manifest, rubric and judge configuration on separate
+calls, saving each run. For example:
+
+```sh
+python -m ky_evals judge-stability judgments-1.jsonl judgments-2.jsonl judgments-3.jsonl
+```
+
+The report lists each case's verdict sequence, unanimous binary verdict count,
+unanimous abstentions, cases with changing verdicts, and binary coverage. Its
+conditional binary agreement is the fraction of fully binary-scored cases with
+unanimous verdicts across all supplied runs; it is null if no case qualifies.
+A perfectly consistent judge can still be consistently wrong. Run human
+calibration separately. Replaying copies of the same file proves nothing about
+repeatability, and the engine cannot prove the supplied runs were independent.
+Fingerprints must match exactly, including the answer and retrieved passages.
