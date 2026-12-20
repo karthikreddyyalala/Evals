@@ -132,3 +132,52 @@ generator does not know whether a topic actually has relevant documents.
 
 The example corpus is fictional. These probes establish initial coverage of
 declared topics. They do not constitute a representative production benchmark.
+
+## Connect your model and retrieval application
+
+The generator accepts an explicit Python callback instead of depending on a
+specific model provider. Your callback receives a JSON prompt string and returns
+JSON text. The model proposes queries only; it cannot supply labels or change the
+scenario metadata. Each requested scenario must have exactly one unique query.
+The collector runs the same frozen probes against a retrieval callback which
+returns unique document IDs in ranking order.
+
+Try the offline example from the repository root:
+
+```sh
+python -m ky_evals generate-model examples/use_case.json --adapter examples.adapters:complete > probes.jsonl
+python -m ky_evals collect probes.jsonl --adapter examples.adapters:retrieve > baseline.jsonl
+python -m ky_evals review-template probes.jsonl --reviewer r1 > review-r1.jsonl
+```
+
+The example completion is a deterministic stand-in, not a live LLM. The example
+retriever ranks a small fictional corpus by word overlap. For your own project,
+create an importable Python module with two functions:
+
+```python
+from ky_evals.generation import generate_with_model
+from ky_evals.adapters import collect_rankings
+
+# model_complete(prompt: str) -> str: call your chosen model and return JSON text.
+# retrieve(query: str, corpus: str) -> list[str]: call your application,
+# using the identified corpus revision, and return document IDs in ranked order.
+probes = generate_with_model(use_case, model_complete)
+baseline = collect_rankings(probes, retrieve)
+```
+
+Use the same probes with a second retriever to create a candidate run. Independently
+review the probes and their relevance labels, then use the existing prepare,
+plan and run commands. Keep the corpus revision fixed across both runs. Archive
+the probes, adapter versions, model name, generation settings, and both ranking
+files for reproducibility. Model output can vary even with the same prompt.
+
+Only load adapter modules you trust: importing a Python module executes its code.
+Your callbacks manage credentials, timeouts, retries, quotas, and any external
+transmission of the use case or queries. No provider SDK or API key is required
+by Evals itself. The collector validates all probe identities before invoking
+retrieval, respects ranking order, and stops on failure without writing partial
+JSONL to stdout. External callback side effects cannot be rolled back.
+
+Schema validation cannot prove that a model preserved the intended topic, that
+the application retrieved from the stated corpus revision, or that labels are
+correct. Review generated questions and evidence before interpreting scores.
