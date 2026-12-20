@@ -130,6 +130,8 @@ def main():
         sub = commands.add_parser(name)
         sub.add_argument("first", type=Path)
         sub.add_argument("second", type=Path)
+    stability = commands.add_parser("judge-stability", help="compare repeated judge runs on identical inputs")
+    stability.add_argument("runs", nargs="+", type=Path)
     args = parser.parse_args()
     status = 0
     try:
@@ -144,6 +146,10 @@ def main():
                 from .report import render
                 sys.stdout.buffer.write(render(result).encode("utf8"))
                 return status
+        elif args.command == "judge-stability":
+            from .stability import judge_stability
+            result = judge_stability([parse_records(str(path), path.read_text(encoding="utf8"))
+                                      for path in args.runs])
         elif args.command in ("judge-calibrate", "judge-compare"):
             from .judge import calibrate_answers, compare_answers
             first, second = (parse_records(str(path), path.read_text(encoding="utf8"))
