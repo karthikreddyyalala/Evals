@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
-from . import dashboard_ui, designer_ui, run_ui, provider_ui, calibration_ui, calibration_results
+from . import comparison_view, dashboard_ui, designer_ui, run_ui, provider_ui, calibration_ui, calibration_results
 from .conversations import _load, audit, demo
 
 DEFAULTS = dict(max_failed_sessions=0, max_p95_ms=500, max_cost_microusd=1000, max_tokens=500)
@@ -141,7 +141,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local() or self.headers.get_all("Origin") != ["http://" + self.headers["Host"]]:
             return self._send(403, "Local access only")
-        if self.path not in ("/", "/draft", "/review", "/run", "/providers", "/calibrate") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+        if self.path not in ("/", "/draft", "/review", "/run", "/providers", "/calibrate", "/comparison") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
@@ -154,6 +154,10 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("duplicate fields")
             if self.path == "/":
                 body = results(fields)
+            elif self.path == "/comparison":
+                if fields.keys() != {"report"}:
+                    raise ValueError("Expected one report")
+                body = comparison_view.render(_load(fields["report"].encode()))
             elif self.path == "/calibrate":
                 body = calibration_results.render(fields, _download)
             elif self.path == "/providers":
@@ -169,6 +173,8 @@ class Handler(BaseHTTPRequestHandler):
         except run_ui.FieldError as exc:
             return self._send(400, str(exc))
         except (ValueError, RecursionError, OverflowError):
+            if self.path == "/comparison":
+                return self._send(400, "Choose a complete comparison.json from one provider run.")
             if self.path == "/calibrate":
                 return self._send(400, "Check the completed semantic report and use labels exported from that same run.")
             if self.path == "/run":
