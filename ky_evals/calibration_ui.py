@@ -1,5 +1,6 @@
 """Local Studio form for blind labels and semantic judge agreement."""
 
+from .calibration_results import example
 
 def page(style):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
@@ -15,6 +16,8 @@ def page(style):
     #results:not(:empty){{margin-top:28px;padding-top:16px;border-top:2px solid #347561}}
     #results a{{display:inline-block;padding:12px 0}}code{{overflow-wrap:anywhere}}
     [role=alert]{{overflow-wrap:anywhere}}@media(max-width:400px){{form{{padding:16px}}}}
+    .example{{background:#e4f1e8}}.example summary{{font-weight:650;padding:10px 0}}
+    .example small{{display:block;margin-top:16px}}.example li{{padding-block:6px}}
     </style><script defer src="/calibrate.js"></script></head><body>
     <header><i></i><a href="/">Release studio</a> / Calibration<span>Local only</span></header>
     <main><form method="post" action="/calibrate">
@@ -31,6 +34,7 @@ def page(style):
     <section><small>Semantic review</small><h1>Judge calibration</h1>
     <p>Compare the judge’s decisions with an independent human review.
     Check how many cases both scored before interpreting agreement.</p>
+    {example()}
     <details><summary>How to label cases independently</summary>
     <ol><li>Export blank labels. Give the reviewer the original questions, reference answers,
     responses and template. Keep the judge’s verdicts private.</li>
