@@ -24,6 +24,11 @@ def page(style):
     form h2:last-of-type{{margin-top:24px}}code{{display:block;background:#102f32;color:#bcfda4;
     padding:16px;border-radius:8px}}#ready:not(:empty){{padding:16px;background:#e0f6df;margin-top:16px}}
     #ready a{{display:block;padding:12px 0}}@media(max-width:520px){{.pair,.caps{{display:block}}}}
+    #scores{{grid-column:1/-1}}.comparison{{overflow:auto;background:white;border-radius:10px}}
+    .comparison table{{border-collapse:collapse;width:100%;text-align:left}}
+    .comparison td,.comparison th,.comparison caption{{padding:14px;border-bottom:1px solid #dae0dd}}
+    .comparison thead{{background:#143f39;color:white}}.comparison .different{{background:#fff0cd}}
+    .comparison th{{min-width:120px;max-width:260px}}.comparison td{{white-space:nowrap}}
     </style><script defer src="/providers.js"></script></head>
     <body><header><i></i><a href="/dashboard">Overview</a> / Compare models<span>Offline setup</span></header>
     <main><form action="/providers" method="post" autocomplete="off">
@@ -44,7 +49,11 @@ def page(style):
     <code>python -m ky_evals.providers decisions.json expected.json providers.json</code>
     <p>Check every prompt and destination. Append <strong style="display:inline;font:inherit">--send</strong>
     only when ready. Cloud requests may cost money. Verify Ollama uses a local model.</p>
-    </section></main></body></html>"""
+    <h2>Already have a report?</h2>
+    <label for="comparison-file">Open comparison.json</label>
+    <input type="file" id="comparison-file" accept=".json,application/json">
+    <p id="file-status" role="status"></p></section>
+    <section id="scores" aria-label="Comparison results" tabindex="-1"></section></main></body></html>"""
 
 
 def prepare(fields, download):
@@ -93,5 +102,40 @@ form.onsubmit = async event => {
   } catch {
     if (current === revision) warning.textContent = "Reconnect to the studio and try again.";
   } finally { button.disabled = false; }
+};
+"""
+
+SCRIPT += """
+const picker = document.querySelector("#comparison-file");
+const scores = document.querySelector("#scores");
+const message = document.querySelector("#file-status");
+let selection = 0;
+picker.onchange = async () => {
+  const active = ++selection;
+  const file = picker.files[0];
+  scores.replaceChildren();
+  message.textContent = "";
+  if (!file) return;
+  if (file.size > 8388608) {
+    message.textContent = "Choose a file smaller than 8 MiB.";
+    return;
+  }
+  message.textContent = "Checking results…";
+  try {
+    const body = new URLSearchParams({report:await file.text()});
+    if (selection !== active) return;
+    const response = await fetch("/comparison", {method:"POST", body});
+    const html = await response.text();
+    if (selection !== active) return;
+    if (!response.ok) {
+      message.textContent = html;
+      return;
+    }
+    message.textContent = "Report loaded.";
+    scores.innerHTML = html;
+    scores.focus();
+  } catch {
+    if (selection === active) message.textContent = "Check the file and your Studio connection.";
+  }
 };
 """

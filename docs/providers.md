@@ -64,3 +64,12 @@ The report includes per-case results and hashes for replay checks, without raw a
 P95 is the nearest-rank 95th percentile of client round-trip times including network overhead.
 A missing token count makes that total null. Tokenizers and usage reporting differ between providers.
 One run is a snapshot. Repeat on representative cases before drawing conclusions.
+
+## Inspect a saved comparison
+
+Open **Compare models** in Studio and select **Open comparison.json**. The
+local viewer checks case order, review and reference fingerprints, counts,
+timings and token totals for consistency. It cannot authenticate a file's
+origin. The table highlights cases where models differ on exact match.
+Models that all fail a case can still produce different answers. An
+unavailable token count means at least one case lacked usage data.
