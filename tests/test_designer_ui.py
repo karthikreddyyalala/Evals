@@ -205,3 +205,37 @@ class DesignerTests(unittest.TestCase):
         self.assertEqual(self.download(body, "expected"), gold)
         self.assertNotIn('report.json', body)
         self.assertIn('/providers', body)
+
+    def test_calibration_round_trip(self):
+        from ky_evals.pipeline import templates
+        from ky_evals.semantic import assess
+        from tests.test_providers import fixture
+        plan, gold, _ = fixture()
+        _, actual = templates(plan)
+        actual["cases"] = dict.fromkeys(gold["cases"], "candidate")
+        report = assess(plan, gold, actual, lambda _: json.dumps(dict(
+            verdict="pass", rationale="hidden rationale", evidence_ids=[])), "<demo>", 2)
+        fields = dict(report=json.dumps(report), labels="")
+        self.assertIn('/calibrate', self.request('/')[1])
+        self.assertIn('/calibrate.js', self.request('/calibrate')[1])
+        self.assertEqual(self.request('/calibrate.js')[0], 200)
+        self.assertEqual(self.request('/calibrate', fields, 'https://example.org')[0], 403)
+        code, page = self.request('/calibrate', fields)
+        self.assertEqual(code, 200)
+        self.assertNotIn("hidden rationale", page)
+        labels = self.download(page, "labels")
+        self.assertEqual(labels, report["labels"])
+        fields["labels"] = json.dumps(labels)
+        self.assertIn("No scored pairs", self.request('/calibrate', fields)[1])
+        labels[0]["human"] = "fail"
+        fields["labels"] = json.dumps(labels)
+        code, page = self.request('/calibrate', fields)
+        self.assertEqual(code, 200)
+        self.assertNotIn("<demo>", page)
+        self.assertIn("50%", page)
+        data = self.download(page, "calibration")
+        self.assertEqual(data["criteria"]["equivalence"]["metrics"]["fn"], 1)
+        labels[0]["case_sha256"] = "0" * 64
+        fields["labels"] = json.dumps(labels)
+        self.assertEqual(self.request('/calibrate', fields)[0], 400)
+        self.assertEqual(self.request('/calibrate', dict(fields, report="{}"))[0], 400)
