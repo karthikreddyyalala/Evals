@@ -173,3 +173,35 @@ class DesignerTests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertNotIn('action="/run"', page)
         self.assertIn("No cases selected", page)
+
+    def test_provider_setup(self):
+        self.assertIn('/providers', self.request('/')[1])
+        self.assertIn('providers.js', self.request('/providers')[1])
+        fields = dict(provider1="openai", model1="test", provider2="anthropic", model2="",
+                      provider3="ollama", model3="local:8b", max_requests="10",
+                      max_output_tokens="256", timeout_seconds="60")
+        status, body = self.request('/providers', fields)
+        self.assertEqual(status, 200)
+        config = self.download(body, 'providers')
+        self.assertEqual(config['models'], [dict(provider='openai', model='test'),
+                                            dict(provider='ollama', model='local:8b')])
+        self.assertEqual(config['max_requests'], 10)
+        self.assertIn('OPENAI_API_KEY', body)
+        self.assertNotIn('ANTHROPIC_API_KEY', body)
+        for edit in (dict(model1="sk-test"), dict(model1="<bad>"), dict(timeout_seconds="0"),
+                     dict(model1="", model3=""), dict(api_key="private")):
+            code, error = self.request('/providers', dict(fields, **edit))
+            self.assertEqual(code, 400)
+            self.assertNotIn('private', error)
+            self.assertNotIn('<bad>', error)
+
+    def test_export_without_scoring(self):
+        from tests.test_providers import fixture
+        plan, gold, _ = fixture()
+        fields = dict(plan=json.dumps(plan), expected0="private reference", expected1="private reference",
+                      observed0="", observed1="", export="expected")
+        code, body = self.request('/run', fields)
+        self.assertEqual(code, 200)
+        self.assertEqual(self.download(body, "expected"), gold)
+        self.assertNotIn('report.json', body)
+        self.assertIn('/providers', body)
