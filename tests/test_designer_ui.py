@@ -248,3 +248,14 @@ class DesignerTests(unittest.TestCase):
         self.assertIn('Agreement 50.0%', page)
         self.assertIn('Missed failures 1', page)
         self.assertNotIn('download=', page)
+
+    def test_dashboard_round_trips(self):
+        status, page = self.request('/dashboard')
+        self.assertEqual(status, 200)
+        for route in ('/try', '/design', '/providers', '/calibrate', '/'):
+            with self.subTest(route=route):
+                self.assertIn(f'href="{route}"', page)
+                code, view = self.request(route)
+                self.assertEqual(code, 200)
+                self.assertIn('href="/dashboard"', view)
+        self.assertEqual(self.request('/dashboard', {})[0], 400)
