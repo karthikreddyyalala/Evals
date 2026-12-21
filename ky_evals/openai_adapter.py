@@ -61,7 +61,7 @@ def _http_transport(payload, api_key, timeout):
         raise ValueError("provider returned invalid JSON") from None
 
 
-def _output(response):
+def _text_output(response):
     if (not isinstance(response, dict) or response.get("status") != "completed"
             or not isinstance(response.get("output"), list)):
         raise ValueError("provider response incomplete or invalid")
@@ -81,8 +81,13 @@ def _output(response):
             texts.append(content["text"])
     if len(texts) != 1:
         raise ValueError("expected one structured output")
+    return texts[0]
+
+
+def _output(response):
+    text = _text_output(response)
     try:
-        value = json.loads(texts[0], object_pairs_hook=_unique)
+        value = json.loads(text, object_pairs_hook=_unique)
     except (ValueError, RecursionError):
         raise ValueError("invalid structured output") from None
     return value

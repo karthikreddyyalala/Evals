@@ -50,10 +50,14 @@ def editor(plan, demo=False):
         <h2>{RULES[task]}</h2><blockquote>{escape(case['prompt'])}</blockquote>
         <p id="hint{i}">{HELP[task]} Examples are fictional.</p>
         <div class="inputs">{''.join(fields)}</div></fieldset>""")
+    export = ""
+    if all(c["task"] == "answers" for c in cases):
+        export = ('<p>Comparing models? Fill only the expected answers.</p>'
+                  '<button name="export" value="expected">Export expectations</button>')
     return f"""<form action="/run" method="post" id="execute" autocomplete="off">
     <input type="hidden" name="plan" value="{escape(json.dumps(plan))}">
     <div class="toolbar"><span>{len(cases)} selected</span><button>Run checks →</button></div>
-    <p role="status"></p><div role="alert" tabindex="-1"></div>
+    {export}<p role="status"></p><div role="alert" tabindex="-1"></div>
     <section id="outcome" aria-label="Check results" tabindex="-1"></section>
     {''.join(cards)}<button>Run checks →</button></form>"""
 
@@ -74,6 +78,9 @@ def execute(fields, download):
                 doc["cases"][case["id"]] = value
             except (KeyError, ValueError, RecursionError):
                 raise FieldError(f"{name}|Case {i+1} · Check the {doc['kind']} value. {HELP[task]}") from None
+    if fields.get("export") == "expected" and fields.keys() == keys | {"export"}:
+        if all(c["task"] == "answers" for c in review(plan)["accepted"]):
+            return f'<footer>{download("expected", gold)} <a href="/providers">Compare models →</a></footer>'
     if fields.keys() != keys:
         raise ValueError("unexpected fields")
     report = run(plan, gold, actual)
@@ -132,11 +139,13 @@ if (runner) {
     event.preventDefault();
     clear();
     const token = revision;
+    const payload = new URLSearchParams(new FormData(runner));
+    if (event.submitter?.name === 'export') payload.set('export', 'expected');
     const controls = runner.querySelectorAll('button');
     controls.forEach(b=>b.disabled=true);
     statusLine.textContent = 'Checking selected cases…';
     try {
-      const response = await fetch('/run', {method:'POST', body:new URLSearchParams(new FormData(runner))});
+      const response = await fetch('/run', {method:'POST', body:payload});
       const body = await response.text();
       if (token !== revision) return;
       statusLine.textContent = '';
