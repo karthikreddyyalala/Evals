@@ -1,0 +1,91 @@
+"""Optional end-to-end smoke test using a locally installed Chrome and ChromeDriver."""
+import json
+import shutil
+import socket
+import subprocess
+import tempfile
+from threading import Thread
+import time
+import unittest
+from urllib.request import Request, urlopen
+
+from ky_evals.studio import server
+
+
+@unittest.skipUnless(shutil.which("chromedriver") and
+                     (shutil.which("google-chrome") or shutil.which("chromium")),
+                     "Chrome and ChromeDriver required")
+class StudioBrowserTest(unittest.TestCase):
+    def start(self):
+        studio = server(0)
+        self.addCleanup(studio.server_close)
+        Thread(target=studio.serve_forever, daemon=True).start()
+        self.addCleanup(studio.shutdown)
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            port = sock.getsockname()[1]
+        self.base = f"http://127.0.0.1:{port}"
+        profile = tempfile.TemporaryDirectory()
+        self.addCleanup(profile.cleanup)
+        driver = subprocess.Popen(["chromedriver", f"--port={port}"], stdout=subprocess.DEVNULL)
+        self.addCleanup(driver.wait, 10)
+        self.addCleanup(driver.terminate)
+        for _ in range(100):
+            try:
+                self.call("/status")
+                break
+            except OSError:
+                time.sleep(.05)
+        options = {"args": ["--headless=new", "--disable-dev-shm-usage",
+                            "--disable-background-networking", "--no-first-run",
+                            f"--user-data-dir={profile.name}"]}
+        session = self.call("/session", {"capabilities": {"alwaysMatch": {
+            "browserName": "chrome", "goog:chromeOptions": options}}})
+        self.base += "/session/" + session["sessionId"]
+        self.addCleanup(self.call, "", None, "DELETE")
+        self.call("/url", {"url": f"http://127.0.0.1:{studio.server_port}/try"})
+
+    def call(self, path, payload=None, method=None):
+        body = json.dumps(payload).encode() if payload is not None else None
+        request = Request(self.base + path, body, {"Content-Type":"application/json"}, method=method)
+        with urlopen(request, timeout=30) as response:
+            return json.load(response)["value"]
+
+    def js(self, code):
+        return self.call("/execute/sync", {"script": code, "args": []})
+
+    def wait_until(self, condition):
+        for _ in range(100):
+            if self.js("return " + condition):
+                return
+            time.sleep(.05)
+        self.fail(condition)
+
+    def test_keyboard_mobile_and_rerun(self):
+        self.start()
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                  "params":{"width":360,"height":780,"deviceScaleFactor":1,"mobile":True}})
+        self.assertEqual(self.js("return innerWidth"), 360)
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
+        self.js("document.querySelector('.toolbar button').focus()")
+        self.call("/actions", {"actions":[{"type":"key","id":"keyboard","actions":[
+            {"type":"keyDown","value":chr(0xE007)},{"type":"keyUp","value":chr(0xE007)}]}]})
+        self.wait_until("document.activeElement.id === 'outcome'")
+        self.assertIn("2 of 3", self.js("return document.activeElement.innerText"))
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
+        self.js("""const input = document.querySelector('#expected0');
+                   input.dataset.saved = input.value;
+                   input.value = '{';
+                   input.dispatchEvent(new Event('input', {bubbles:true}));
+                   document.querySelector('.toolbar button').click()""")
+        self.wait_until("document.activeElement.id === 'expected0'")
+        self.assertEqual(self.js("return document.querySelector('#observed1').value"), "14 days")
+        self.assertEqual(self.js("return document.querySelector('#outcome').innerText"), "")
+        self.js("""const input = document.querySelector('#expected0');
+                   input.value = input.dataset.saved;
+                   document.querySelector('#observed1').value = '30 days';
+                   document.querySelector('.toolbar button').click()""")
+        self.wait_until("document.querySelector('#outcome').innerText.includes('3 of 3')")
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
+        self.call("/window/rect", {"width":1280, "height":850})
+        self.assertTrue(self.js("return document.documentElement.scrollWidth <= innerWidth"))
