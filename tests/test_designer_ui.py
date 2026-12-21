@@ -239,3 +239,12 @@ class DesignerTests(unittest.TestCase):
         fields["labels"] = json.dumps(labels)
         self.assertEqual(self.request('/calibrate', fields)[0], 400)
         self.assertEqual(self.request('/calibrate', dict(fields, report="{}"))[0], 400)
+
+    def test_calibration_example(self):
+        page = self.request('/calibrate')[1]
+        self.assertIn('Try the return policy example', page)
+        self.assertIn('Synthetic', page)
+        self.assertIn('2 of 3 pairs scored', page)
+        self.assertIn('Agreement 50.0%', page)
+        self.assertIn('Missed failures 1', page)
+        self.assertNotIn('download=', page)
