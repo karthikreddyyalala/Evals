@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
-from . import designer_ui, run_ui, provider_ui, calibration_ui, calibration_results
+from . import dashboard_ui, designer_ui, run_ui, provider_ui, calibration_ui, calibration_results
 from .conversations import _load, audit, demo
 
 DEFAULTS = dict(max_failed_sessions=0, max_p95_ms=500, max_cost_microusd=1000, max_tokens=500)
@@ -115,6 +115,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self._send(403, "Local access only")
+        if self.path == "/dashboard":
+            return self._send(200, dashboard_ui.page(STYLE))
         if self.path == "/calibrate":
             return self._send(200, calibration_ui.page(STYLE))
         if self.path == "/providers":
@@ -273,7 +275,7 @@ def page():
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Evals · Release studio</title><style>{STYLE}</style>
     <script defer src="/studio.js"></script></head><body>
-    <header><i></i>Evals / Release studio <a href="/design" style="color:#bcfda4">Design scenarios →</a><a href="/providers" style="color:#bcfda4">Compare models</a>
+    <header><i></i><a href="/dashboard" style="color:#bcfda4">Overview</a> / Release studio <a href="/design" style="color:#bcfda4">Design scenarios →</a><a href="/providers" style="color:#bcfda4">Compare models</a>
     <a href="/calibrate" style="color:#bcfda4">Calibrate judge</a><span>● Local only</span></header>
     <main><form method="post" autocomplete="off"><h2>Experiment</h2>
     <label>Scenario<select name="mode">{options}</select></label>
@@ -293,7 +295,7 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     with server(args.port) as httpd:
-        print(f"Open http://127.0.0.1:{httpd.server_port}", flush=True)
+        print(f"Open http://127.0.0.1:{httpd.server_port}/dashboard", flush=True)
         try:
             httpd.serve_forever()
         except KeyboardInterrupt:

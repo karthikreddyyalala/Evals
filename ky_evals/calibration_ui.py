@@ -19,7 +19,7 @@ def page(style):
     .example{{background:#e4f1e8}}.example summary{{font-weight:650;padding:10px 0}}
     .example small{{display:block;margin-top:16px}}.example li{{padding-block:6px}}
     </style><script defer src="/calibrate.js"></script></head><body>
-    <header><i></i><a href="/">Release studio</a> / Calibration<span>Local only</span></header>
+    <header><i></i><a href="/dashboard">Overview</a> / Calibration<span>Local only</span></header>
     <main><form method="post" action="/calibrate">
     <h2>Review files</h2><p>Files go only to this local Studio. No model calls.</p>
     <label for="report">Semantic report</label>

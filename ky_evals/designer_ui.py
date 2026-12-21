@@ -58,7 +58,7 @@ def _shell(style, content):
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Scenario designer · Evals</title><style>{style}{CSS}{run_ui.CSS}</style>
     <script defer src="/review.js"></script></head><body>
-    <header><i></i>Evals / Scenarios <a href="/">Release studio →</a><span>● Local only</span></header>
+    <header><i></i><a href="/dashboard">Overview</a> / Scenarios <a href="/">Release studio →</a><span>● Local only</span></header>
     <main class="report">{content}</main></body></html>"""
 
 
