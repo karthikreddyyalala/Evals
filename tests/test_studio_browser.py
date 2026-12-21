@@ -89,3 +89,16 @@ class StudioBrowserTest(unittest.TestCase):
         self.call("/goog/cdp/execute", {"cmd":"Emulation.clearDeviceMetricsOverride","params":{}})
         self.call("/window/rect", {"width":1280, "height":850})
         self.assertTrue(self.js("return document.documentElement.scrollWidth <= innerWidth"))
+
+    def test_provider_form_mobile(self):
+        self.start()
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                  "params":{"width":360,"height":780,"deviceScaleFactor":1,"mobile":True}})
+        self.call("/url", {"url":self.js("return location.origin") + "/providers"})
+        self.js("document.querySelector('button').click()")
+        self.wait_until("document.querySelector('[role=alert]').textContent.length > 0")
+        self.js("document.querySelector('[name=model3]').value='local:8b';document.querySelector('button').click()")
+        self.wait_until("document.querySelector('[download]')")
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
+        self.js("document.querySelector('[name=model3]').dispatchEvent(new Event('input',{bubbles:true}))")
+        self.assertFalse(self.js("return !!document.querySelector('[download]')"))
