@@ -102,3 +102,32 @@ class StudioBrowserTest(unittest.TestCase):
         self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
         self.js("document.querySelector('[name=model3]').dispatchEvent(new Event('input',{bubbles:true}))")
         self.assertFalse(self.js("return !!document.querySelector('[download]')"))
+
+    def test_calibration_upload_and_reset(self):
+        from ky_evals.pipeline import templates
+        from ky_evals.semantic import assess
+        from tests.test_providers import fixture
+        from tests.test_semantic_flow import offline_judge
+        plan, gold, _ = fixture()
+        _, actual = templates(plan)
+        actual["cases"] = dict.fromkeys(gold["cases"], "candidate")
+        report = assess(plan, gold, actual, offline_judge, "demo", 2)
+        self.start()
+        self.call("/url", {"url": self.js("return location.origin") + "/calibrate"})
+        upload = """
+        const input = document.getElementById(arguments[0]);
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([JSON.stringify(arguments[1])], 'example.json'));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+        document.querySelector('[type=submit]').click();
+        """
+        self.call("/execute/sync", {"script": upload, "args": ["report", report]})
+        self.wait_until("!!document.querySelector('[download=\"labels.json\"]')")
+        labels = report["labels"]
+        labels[0]["human"] = "fail"
+        self.call("/execute/sync", {"script": upload, "args": ["labels", labels]})
+        self.wait_until("!!document.querySelector('[download=\"calibration.json\"]')")
+        self.assertIn("50%", self.js("return document.getElementById('results').innerText"))
+        self.js("document.querySelector('[type=reset]').click()")
+        self.wait_until("!document.querySelector('[download]')")

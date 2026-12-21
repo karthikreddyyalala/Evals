@@ -14,6 +14,12 @@ def _judgments(report):
     return report["judgments"]
 
 
+def summary(rows, labels):
+    criteria = calibrate_answers(labels, rows)
+    return dict(schema_version=1, judge_id=rows[0]["judge_id"],
+                rubric_sha256=rows[0]["rubric_sha256"], criteria=criteria)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("report", type=Path)
@@ -25,9 +31,7 @@ def main(argv=None):
         if args.labels is None:
             result = human_template(rows)
         else:
-            criteria = calibrate_answers(_load(args.labels.read_bytes()), rows)
-            result = dict(schema_version=1, judge_id=rows[0]["judge_id"],
-                          rubric_sha256=rows[0]["rubric_sha256"], criteria=criteria)
+            result = summary(rows, _load(args.labels.read_bytes()))
     except (OSError, RecursionError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2, sort_keys=True))

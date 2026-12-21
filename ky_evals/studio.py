@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
-from . import designer_ui, run_ui, provider_ui
+from . import designer_ui, run_ui, provider_ui, calibration_ui, calibration_results
 from .conversations import _load, audit, demo
 
 DEFAULTS = dict(max_failed_sessions=0, max_p95_ms=500, max_cost_microusd=1000, max_tokens=500)
@@ -115,15 +115,17 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self._send(403, "Local access only")
+        if self.path == "/calibrate":
+            return self._send(200, calibration_ui.page(STYLE))
         if self.path == "/providers":
             return self._send(200, provider_ui.page(STYLE))
         if self.path == "/try":
             return self._send(200, designer_ui.example_page(STYLE, _download))
         if self.path == "/design":
             return self._send(200, designer_ui.page(STYLE))
-        if self.path in ("/studio.js", "/review.js", "/providers.js"):
+        if self.path in ("/studio.js", "/review.js", "/providers.js", "/calibrate.js"):
             data = {"/studio.js": SCRIPT, "/review.js": designer_ui.SCRIPT + run_ui.SCRIPT,
-                    "/providers.js": provider_ui.SCRIPT}[self.path].encode()
+                    "/providers.js": provider_ui.SCRIPT, "/calibrate.js": calibration_ui.SCRIPT}[self.path].encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
             self.send_header("Content-Length", str(len(data)))
@@ -137,7 +139,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local() or self.headers.get_all("Origin") != ["http://" + self.headers["Host"]]:
             return self._send(403, "Local access only")
-        if self.path not in ("/", "/draft", "/review", "/run", "/providers") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+        if self.path not in ("/", "/draft", "/review", "/run", "/providers", "/calibrate") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
@@ -150,6 +152,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("duplicate fields")
             if self.path == "/":
                 body = results(fields)
+            elif self.path == "/calibrate":
+                body = calibration_results.render(fields, _download)
             elif self.path == "/providers":
                 try:
                     body = provider_ui.prepare(fields, _download)
@@ -163,6 +167,8 @@ class Handler(BaseHTTPRequestHandler):
         except run_ui.FieldError as exc:
             return self._send(400, str(exc))
         except (ValueError, RecursionError, OverflowError):
+            if self.path == "/calibrate":
+                return self._send(400, "Check the completed semantic report and use labels exported from that same run.")
             if self.path == "/run":
                 return self._send(400, "Invalid review. Open the approved set and check its case IDs.")
             if self.path != "/":
@@ -267,7 +273,8 @@ def page():
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Evals · Release studio</title><style>{STYLE}</style>
     <script defer src="/studio.js"></script></head><body>
-    <header><i></i>Evals / Release studio <a href="/design" style="color:#bcfda4">Design scenarios →</a><a href="/providers" style="color:#bcfda4">Compare models</a><span>● Local only</span></header>
+    <header><i></i>Evals / Release studio <a href="/design" style="color:#bcfda4">Design scenarios →</a><a href="/providers" style="color:#bcfda4">Compare models</a>
+    <a href="/calibrate" style="color:#bcfda4">Calibrate judge</a><span>● Local only</span></header>
     <main><form method="post" autocomplete="off"><h2>Experiment</h2>
     <label>Scenario<select name="mode">{options}</select></label>
     <div hidden id="files"><label>Baseline JSON<input type="file" id="baseline" accept=".json"></label>
