@@ -130,3 +130,46 @@ class DesignerTests(unittest.TestCase):
             fields.update({f"choice{i}": "accept", f"reason{i}": "Relevant",
                            f"evidence{i}": "same\r\n same "})
         self.assertEqual(self.request("/review", fields)[0], 400)
+
+    def test_run_form_matches_cli_and_reports_specific_error(self):
+        from ky_evals.pipeline import run
+        plan = draft(GOAL, EXAMPLE)
+        fields = {"plan": json.dumps(plan)}
+        for i in range(3):
+            fields.update({f"choice{i}": "accept" if i == 0 else "reject",
+                           f"reason{i}": "Confirmed", f"evidence{i}": "doc-1"})
+        status, page = self.request("/review", fields)
+        self.assertEqual(status, 200)
+        decisions = self.download(page, "decisions")
+        self.assertIn('action="/run"', page)
+        self.assertIn('for="expected0"', page)
+        self.assertIn("Exact answer text", page)
+        data = dict(plan=json.dumps(decisions), expected0="Yes", observed0="No")
+        status, page = self.request("/run", data)
+        self.assertEqual(status, 200)
+        gold = self.download(page, "expected")
+        actual = self.download(page, "observed")
+        self.assertEqual(self.download(page, "report"), run(decisions, gold, actual))
+        self.assertIn("text mismatch", page)
+        status, page = self.request("/run", dict(data, expected0="  "))
+        self.assertEqual(status, 400)
+        self.assertIn("expected0", page)
+
+    def test_three_task_demo_and_origin(self):
+        status, page = self.request("/try")
+        self.assertEqual(status, 200)
+        self.assertIn("Synthetic", page)
+        self.assertEqual(page.count('class="test-case"'), 3)
+        self.assertIn('role="status"', page)
+        self.assertEqual(self.request("/run", {}, "https://example.org")[0], 403)
+        self.assertEqual(self.request("/run", {"plan":"{}"})[0], 400)
+
+    def test_rejected_suite_has_no_run_form(self):
+        plan = draft(GOAL, EXAMPLE)
+        fields = {"plan": json.dumps(plan)}
+        for i in range(3):
+            fields.update({f"choice{i}": "reject", f"reason{i}": "Out of scope", f"evidence{i}": ""})
+        status, page = self.request("/review", fields)
+        self.assertEqual(status, 200)
+        self.assertNotIn('action="/run"', page)
+        self.assertIn("No cases selected", page)
