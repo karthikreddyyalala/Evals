@@ -7,7 +7,7 @@ python -m ky_evals.studio
 ```
 
 Open [the studio](http://127.0.0.1:8765) in a browser with JavaScript enabled.
-Use the printed address if you chose a different port with `--port`.
+The printed address opens the overview. Choose the release checker there if you use a custom port.
 Stop the server with Ctrl+C.
 
 ## Try three experiments

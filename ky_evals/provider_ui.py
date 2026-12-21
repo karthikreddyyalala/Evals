@@ -25,7 +25,7 @@ def page(style):
     padding:16px;border-radius:8px}}#ready:not(:empty){{padding:16px;background:#e0f6df;margin-top:16px}}
     #ready a{{display:block;padding:12px 0}}@media(max-width:520px){{.pair,.caps{{display:block}}}}
     </style><script defer src="/providers.js"></script></head>
-    <body><header><i></i><a href="/">Release studio</a> / Compare models<span>Offline setup</span></header>
+    <body><header><i></i><a href="/dashboard">Overview</a> / Compare models<span>Offline setup</span></header>
     <main><form action="/providers" method="post" autocomplete="off">
     <h2>01 · Choose up to three models</h2>
     <p>Enter model IDs only. Leave unused rows empty. Keep API keys in your terminal.</p>

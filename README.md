@@ -1,8 +1,29 @@
-# Evals · offline retrieval comparisons
+# Evals · Test AI applications
+
+Turn a use case into reviewed scenarios, check application outputs and investigate release failures.
+
+## Try Studio in two minutes
+
+From the repository root with Python 3.10 or newer, run
+
+```sh
+python -m ky_evals.studio
+```
+
+Open the printed [Studio overview](http://127.0.0.1:8765/dashboard). Try the three-case
+demo, run the checks and follow the failed case to its observed answer. Change the
+answer to match the reference and rerun. The demo uses synthetic data and needs no API key.
+
+- [Design and review scenarios](docs/unified-studio.md)
+- [Compare models](docs/providers.md)
+- [Check a judge against human labels](docs/semantic.md)
+- [Investigate a release decision](docs/studio.md)
+
+## Compare retrieval systems
 
 **Two search systems can have identical averages and fail different users.** This Python tool compares ranked document IDs case by case. The example catches a refund regression even though both versions have 75% mean recall.
 
-## Try the first phase
+### Run the retrieval example
 
 Use Python 3.10+ from this directory. No install, external service, model or API key is needed.
 

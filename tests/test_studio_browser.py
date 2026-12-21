@@ -140,3 +140,16 @@ class StudioBrowserTest(unittest.TestCase):
             {"type":"keyDown","value":"\uE007"},{"type":"keyUp","value":"\uE007"}]}]})
         self.wait_until("document.querySelector('.example').open")
         self.assertIn("Missed failures 1", self.js("return document.querySelector('.example').innerText"))
+
+    def test_dashboard_mobile_demo(self):
+        self.start()
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                  "params":{"width":360,"height":780,"deviceScaleFactor":1,"mobile":True}})
+        self.call("/url", {"url": self.js("return location.origin") + "/dashboard"})
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
+        self.js("document.querySelector('a[href=\"/try\"]').focus()")
+        self.call("/actions", {"actions":[{"type":"key","id":"keyboard","actions":[
+            {"type":"keyDown","value":"\uE007"},{"type":"keyUp","value":"\uE007"}]}]})
+        self.wait_until("location.pathname === '/try' && !!document.querySelector('#execute')")
+        self.js("document.querySelector('a[href=\"/dashboard\"]').click()")
+        self.wait_until("location.pathname === '/dashboard'")
