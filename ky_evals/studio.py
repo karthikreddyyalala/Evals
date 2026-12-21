@@ -7,7 +7,7 @@ import json
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
-from . import designer_ui
+from . import designer_ui, run_ui
 from .conversations import _load, audit, demo
 
 DEFAULTS = dict(max_failed_sessions=0, max_p95_ms=500, max_cost_microusd=1000, max_tokens=500)
@@ -115,10 +115,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self._send(403, "Local access only")
+        if self.path == "/try":
+            return self._send(200, designer_ui.example_page(STYLE, _download))
         if self.path == "/design":
             return self._send(200, designer_ui.page(STYLE))
         if self.path in ("/studio.js", "/review.js"):
-            data = (SCRIPT if self.path == "/studio.js" else designer_ui.SCRIPT).encode()
+            data = (SCRIPT if self.path == "/studio.js" else designer_ui.SCRIPT + run_ui.SCRIPT).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
             self.send_header("Content-Length", str(len(data)))
@@ -132,23 +134,29 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local() or self.headers.get_all("Origin") != ["http://" + self.headers["Host"]]:
             return self._send(403, "Local access only")
-        if self.path not in ("/", "/draft", "/review") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+        if self.path not in ("/", "/draft", "/review", "/run") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= MAX_BYTES:
                 return self._send(413, "Use smaller recordings. Encoded request limit is 8 MiB.")
             pairs = parse_qsl(self.rfile.read(length).decode(), keep_blank_values=True,
-                              strict_parsing=True, errors="strict", max_num_fields=28 if self.path == "/review" else 8)
+                              strict_parsing=True, errors="strict", max_num_fields=28 if self.path in ("/review", "/run") else 8)
             fields = dict(pairs)
             if len(fields) != len(pairs):
                 raise ValueError("duplicate fields")
             if self.path == "/":
                 body = results(fields)
+            elif self.path == "/run":
+                body = run_ui.execute(fields, _download)
             else:
                 body = designer_ui.submit(self.path, fields, STYLE, _download)
             body.encode("utf-8")
+        except run_ui.FieldError as exc:
+            return self._send(400, str(exc))
         except (ValueError, RecursionError, OverflowError):
+            if self.path == "/run":
+                return self._send(400, "Invalid review. Open the approved set and check its case IDs.")
             if self.path != "/":
                 return self._send(400, designer_ui.error(self.path))
             return self._send(400, "Check limits, critical IDs and matching conversation contracts.")
@@ -162,7 +170,7 @@ def server(port):
 STYLE = """
 *{box-sizing:border-box}body{margin:0;color:#172f32;background:#f5f5ee;
 font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-header{padding:18px 5vw;background:#102f32;color:#fff;display:flex;align-items:center;gap:14px}
+header{flex-wrap:wrap;padding:18px 5vw;background:#102f32;color:#fff;display:flex;align-items:center;gap:14px}
 header span{margin-left:auto;color:#b2f6c4}header i{display:block;width:25px;height:24px;
 background:repeating-linear-gradient(90deg,#bcfda4 0 5px,transparent 5px 9px);transform:skew(-16deg)}
 main{max-width:1220px;padding:40px 4vw;margin:auto;display:grid;grid-template-columns:280px minmax(0,1fr);gap:5vw}
@@ -190,7 +198,7 @@ form p{font-size:13px;color:#475c59;margin:10px 0 0}a{font-weight:600}
 @media(max-width:980px){.metrics{grid-template-columns:1fr 1fr}}
 @media(max-width:750px){main{display:block;padding:24px 5vw}form{margin-bottom:24px}
 .limits{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.limits label{min-width:0}
-header span{font-size:10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+header span{display:none}header{gap:8px}input,button,select{font-size:16px;min-height:44px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.report,details[open] ul{animation:enter .25s ease-out}
 button{transition:background .18s}@keyframes enter{from{opacity:0;transform:translateY(6px)}}}
 """

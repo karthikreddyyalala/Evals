@@ -2,6 +2,7 @@
 from html import escape
 import json
 
+from . import run_ui
 from .conversations import _load
 from .scenarios import CASES, draft, review, validate_draft
 
@@ -55,7 +56,7 @@ def _card(i, case, methods):
 def _shell(style, content):
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Scenario designer · Evals</title><style>{style}{CSS}</style>
+    <title>Scenario designer · Evals</title><style>{style}{CSS}{run_ui.CSS}</style>
     <script defer src="/review.js"></script></head><body>
     <header><i></i>Evals / Scenarios <a href="/">Release studio →</a><span>● Local only</span></header>
     <main class="report">{content}</main></body></html>"""
@@ -63,6 +64,7 @@ def _shell(style, content):
 
 def page(style):
     return _shell(style, """<small>01 / Define the application</small><h1>Design scenarios</h1>
+    <p><a href="/try">Try three checks with sample data →</a></p>
     <form method="post" action="/draft" autocomplete="off">
     <label>What does your application do?
     <textarea required name="goal" maxlength="3000" rows="3">Search support policies, answer questions and process refunds.</textarea></label>
@@ -98,8 +100,10 @@ def submit(path, fields, style, download):
     return _shell(style, f"""<small>03 / Review complete</small><h1>{count} accepted</h1>
     <p>{len(result['rejected'])} rejected · {len(plan['cases'])} reviewed</p>
     <ul>{items}</ul><footer>{download('decisions', plan)} {download('reviewed', result)}</footer>
-    <p>Approval selects prompts. Supply independent expectations and capture baseline
-    and candidate recordings before checking a release.</p>
+    <h2>Run selected checks</h2>
+    <p>Enter independent expectations and the outputs from your application. These checks
+    use the rules shown below. Release limits apply separately to recorded conversations.</p>
+    {run_ui.editor(plan)}
     <footer><a href="/design">Design another set</a><a href="/">Configure release limits →</a></footer>""")
 
 
@@ -160,3 +164,12 @@ if (form) {
   refresh();
 }
 """
+
+
+def example_page(style, download):
+    plan = run_ui.demo_plan()
+    return _shell(style, f"""<small>Synthetic example / 3 checks</small><h1>Find the mismatch</h1>
+    <p>Run the checks, follow the failed answer link and change 14 days to 30 days.
+    Rerun to see the difference. This example uses fictional data.</p>
+    <footer><a href="/design">Design your own →</a>{download('decisions', plan)}</footer>
+    {run_ui.editor(plan, demo=True)}""")
