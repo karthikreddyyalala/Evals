@@ -7,6 +7,7 @@ import json
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
+from . import designer_ui
 from .conversations import _load, audit, demo
 
 DEFAULTS = dict(max_failed_sessions=0, max_p95_ms=500, max_cost_microusd=1000, max_tokens=500)
@@ -114,8 +115,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._local():
             return self._send(403, "Local access only")
-        if self.path == "/studio.js":
-            data = SCRIPT.encode()
+        if self.path == "/design":
+            return self._send(200, designer_ui.page(STYLE))
+        if self.path in ("/studio.js", "/review.js"):
+            data = (SCRIPT if self.path == "/studio.js" else designer_ui.SCRIPT).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/javascript")
             self.send_header("Content-Length", str(len(data)))
@@ -129,19 +132,25 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self._local() or self.headers.get_all("Origin") != ["http://" + self.headers["Host"]]:
             return self._send(403, "Local access only")
-        if self.path != "/" or self.headers.get_content_type() != "application/x-www-form-urlencoded":
+        if self.path not in ("/", "/draft", "/review") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= MAX_BYTES:
                 return self._send(413, "Use smaller recordings. Encoded request limit is 8 MiB.")
             pairs = parse_qsl(self.rfile.read(length).decode(), keep_blank_values=True,
-                              strict_parsing=True, errors="strict", max_num_fields=8)
+                              strict_parsing=True, errors="strict", max_num_fields=28 if self.path == "/review" else 8)
             fields = dict(pairs)
             if len(fields) != len(pairs):
                 raise ValueError("duplicate fields")
-            body = results(fields)
+            if self.path == "/":
+                body = results(fields)
+            else:
+                body = designer_ui.submit(self.path, fields, STYLE, _download)
+            body.encode("utf-8")
         except (ValueError, RecursionError, OverflowError):
+            if self.path != "/":
+                return self._send(400, designer_ui.error(self.path))
             return self._send(400, "Check limits, critical IDs and matching conversation contracts.")
         self._send(200, body)
 
@@ -242,7 +251,7 @@ def page():
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Evals · Release studio</title><style>{STYLE}</style>
     <script defer src="/studio.js"></script></head><body>
-    <header><i></i>Evals / Release studio<span>● Local only</span></header>
+    <header><i></i>Evals / Release studio <a href="/design" style="color:#bcfda4">Design scenarios →</a><span>● Local only</span></header>
     <main><form method="post" autocomplete="off"><h2>Experiment</h2>
     <label>Scenario<select name="mode">{options}</select></label>
     <div hidden id="files"><label>Baseline JSON<input type="file" id="baseline" accept=".json"></label>

@@ -106,8 +106,8 @@ def draft(goal, example, tasks=None, complete=None):
     return dict(result, draft_sha256=_digest(result))
 
 
-def review(plan):
-    """Require a disposition for each draft. Digests detect edits, not reviewer identity."""
+def validate_draft(plan):
+    """Verify draft structure and local definitions independently of review decisions."""
     if not isinstance(plan, dict) or not isinstance(plan.get("cases"), list) or not plan["cases"]:
         raise ValueError("expected a scenario draft")
     if any(not isinstance(c, dict) or "review" not in c for c in plan["cases"]):
@@ -128,6 +128,11 @@ def review(plan):
         raise ValueError("invalid scenario structure") from None
     if rebuilt["draft_sha256"] != plan["draft_sha256"]:
         raise ValueError("draft does not match local scenario definitions")
+
+
+def review(plan):
+    """Require a disposition for each draft. Digests detect edits, not reviewer identity."""
+    validate_draft(plan)
     accepted, rejected = [], []
     for case in plan["cases"]:
         item = case["review"]
