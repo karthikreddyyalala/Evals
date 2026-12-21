@@ -1,0 +1,132 @@
+import base64
+from http.client import HTTPConnection
+import json
+import re
+from threading import Thread
+import unittest
+from urllib.parse import urlencode
+
+from ky_evals.scenarios import draft, review
+from ky_evals.studio import server
+
+GOAL = "Answer customer questions"
+EXAMPLE = "Can I return order A?"
+
+
+class DesignerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.service = server(0)
+        cls.thread = Thread(target=cls.service.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.service.shutdown()
+        cls.service.server_close()
+        cls.thread.join()
+
+    def request(self, path, fields=None, origin=None):
+        conn = HTTPConnection("127.0.0.1", self.service.server_port, timeout=5)
+        try:
+            headers = {"Origin": origin or f"http://127.0.0.1:{self.service.server_port}",
+                       "Content-Type": "application/x-www-form-urlencoded"}
+            conn.request("GET" if fields is None else "POST", path,
+                         None if fields is None else urlencode(fields), headers)
+            response = conn.getresponse()
+            self.assertEqual(response.getheader("Cache-Control"), "no-store")
+            return response.status, response.read().decode()
+        finally:
+            conn.close()
+
+    def download(self, page, name):
+        match = re.search(fr'download="{name}.json" href="data:application/json;base64,([^"]+)"', page)
+        self.assertIsNotNone(match)
+        return json.loads(base64.b64decode(match.group(1)))
+
+    def test_navigation(self):
+        self.assertIn('href="/design"', self.request("/")[1])
+        status, page = self.request("/design")
+        self.assertEqual(status, 200)
+        self.assertIn('href="/"', page)
+        self.assertIn('action="/draft"', page)
+        self.assertIn('src="/review.js"', page)
+        self.assertEqual(self.request("/review.js")[0], 200)
+
+    def test_draft_matches_cli_and_escapes_user_text(self):
+        example = "<script>alert(1)</script>"
+        status, page = self.request("/draft", dict(goal=GOAL, example=example))
+        self.assertEqual(status, 200)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertNotIn(example, page)
+        self.assertEqual(self.download(page, "draft"), draft(GOAL, example))
+        self.assertEqual(page.count("<fieldset"), 3)
+        self.assertIn("https://aclanthology.org/", page)
+
+    def test_manual_task_override(self):
+        status, page = self.request("/draft", dict(goal="Help", example=EXAMPLE,
+                                                  retrieval="on", actions="on"))
+        self.assertEqual(status, 200)
+        self.assertEqual(page.count("<fieldset"), 6)
+
+    def test_review_matches_cli(self):
+        plan = draft(GOAL, EXAMPLE)
+        fields = {"plan": json.dumps(plan)}
+        for i, case in enumerate(plan["cases"]):
+            choice = "accept" if i == 0 else "reject"
+            fields.update({f"choice{i}": choice, f"reason{i}": "Test reason",
+                           f"evidence{i}": "doc-a\ndoc-b" if i == 0 else ""})
+            case["review"] = dict(decision=choice, reason="Test reason",
+                                  evidence=["doc-a","doc-b"] if i == 0 else [])
+        status, page = self.request("/review", fields)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.download(page, "reviewed"), review(plan))
+        self.assertEqual(self.download(page, "decisions"), plan)
+        fields["evidence0"] = ""
+        self.assertEqual(self.request("/review", fields)[0], 400)
+
+    def test_fail_closed(self):
+        for fields in ({"goal":"unknown", "example":"private"},
+                       {"goal":GOAL, "example":"private", "openai":"on"},
+                       [("goal", GOAL),("goal", GOAL),("example","private")]):
+            status, page = self.request("/draft", fields)
+            self.assertEqual(status, 400)
+            self.assertNotIn("private", page)
+        self.assertEqual(self.request("/draft", {}, "https://example.org")[0], 403)
+        self.assertEqual(self.request("/review", {"plan":"{}"})[0], 400)
+
+    def test_import_model_draft_and_reject_changed_criteria(self):
+        def rewrite(prompt):
+            return json.dumps([dict(slot=x["slot"], query=f'Question {x["slot"]}?')
+                               for x in json.loads(prompt)["slots"]])
+        plan = draft(GOAL, EXAMPLE, complete=rewrite)
+        status, page = self.request("/draft", {"imported": json.dumps(plan)})
+        self.assertEqual(status, 200)
+        self.assertIn("Question 0?", page)
+        plan["cases"][0]["criterion"] = "untrusted"
+        self.assertEqual(self.request("/draft", {"imported": json.dumps(plan)})[0], 400)
+
+    def test_nine_case_form_round_trip(self):
+        from html import unescape
+        status, page = self.request("/draft", dict(goal="Search policies, answer questions and process refunds.",
+                                                   example="What about A & B's orders?"))
+        self.assertEqual(status, 200)
+        fields = {"plan": unescape(re.search('name="plan" value="([^"]+)"', page).group(1))}
+        for i in range(9):
+            fields.update({f"choice{i}": "accept", f"reason{i}": "Relevant",
+                           f"evidence{i}": "policy-v2"})
+        status, result = self.request("/review", fields)
+        self.assertEqual(status, 200)
+        self.assertEqual(len(self.download(result, "reviewed")["accepted"]), 9)
+        self.assertEqual(self.request("/review", dict(fields, extra="forged"))[0], 400)
+
+    def test_review_rejects_prepopulated_decisions_and_duplicate_evidence(self):
+        plan = draft(GOAL, EXAMPLE)
+        plan["cases"][0]["review"] = dict(decision="accept", reason="preselected", evidence=["ref"])
+        self.assertEqual(self.request("/draft", {"imported": json.dumps(plan)})[0], 400)
+        plan["cases"][0]["review"] = None
+        fields = {"plan": json.dumps(plan)}
+        for i in range(3):
+            fields.update({f"choice{i}": "accept", f"reason{i}": "Relevant",
+                           f"evidence{i}": "same\r\n same "})
+        self.assertEqual(self.request("/review", fields)[0], 400)
