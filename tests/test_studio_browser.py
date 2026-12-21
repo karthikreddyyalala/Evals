@@ -131,3 +131,12 @@ class StudioBrowserTest(unittest.TestCase):
         self.assertIn("50%", self.js("return document.getElementById('results').innerText"))
         self.js("document.querySelector('[type=reset]').click()")
         self.wait_until("!document.querySelector('[download]')")
+
+    def test_calibration_example_toggle(self):
+        self.start()
+        self.call("/url", {"url": self.js("return location.origin") + "/calibrate"})
+        self.js("document.querySelector('.example summary').focus()")
+        self.call("/actions", {"actions":[{"type":"key","id":"keyboard","actions":[
+            {"type":"keyDown","value":"\uE007"},{"type":"keyUp","value":"\uE007"}]}]})
+        self.wait_until("document.querySelector('.example').open")
+        self.assertIn("Missed failures 1", self.js("return document.querySelector('.example').innerText"))
