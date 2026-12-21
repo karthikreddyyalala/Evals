@@ -87,3 +87,12 @@ Choose a trusted Python adapter, record its version and set the call cap to
 cover all accepted answers, up to 30. The adapter receives the question,
 reference and observed answer. A cloud adapter may transmit these and incur
 charges. The scripted demo stays local.
+
+## Compare labels in Studio
+
+Run `python -m ky_evals.studio` and open **Calibrate judge**. Select a completed
+semantic report and export blank labels. Share only the template and original
+examples with your reviewer. After independent review, select the completed
+labels alongside the same report. Compare coverage, agreement and missed
+failures, then download the calibration JSON. Processing stays on the local
+Studio server. Changing either file clears the previous results.
