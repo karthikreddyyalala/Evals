@@ -1,0 +1,66 @@
+# Compare model answers
+
+Use this for short outputs with a single correct spelling, such as routing labels or extracted IDs.
+A paraphrase, an extra space or different case counts as a mismatch. For retrieval and tool outcomes
+use the application runner. This command sends a single user prompt without tools or context.
+
+## Offline setup
+
+1. Run `python -m ky_evals.studio`. Open **Design scenarios**, select answers and review the cases.
+   Keep at least one answer and reject any non-answer cases. Save **decisions.json**.
+2. Enter independent expected answers. Choose **Export expectations** and save **expected.json**.
+   Editing the review requires a new matching expectations file.
+3. Open **Compare models**. Enter up to three distinct provider/model pairs. Use IDs available
+   to your account or installed locally. Blank rows are ignored. Save **providers.json**.
+
+Example for an Ollama installation with this model available
+
+```json
+{
+  "schema_version": 1,
+  "models": [{"provider": "ollama", "model": "llama3.2:3b"}],
+  "max_requests": 12,
+  "max_output_tokens": 256,
+  "timeout_seconds": 60
+}
+```
+
+Run the preview in the folder with all three files, using an environment with Evals installed.
+
+```sh
+python -m ky_evals.providers decisions.json expected.json providers.json
+```
+
+The preview prints the actual prompts, destinations, request count and requested output ceiling.
+Keep it private. Each model gets every accepted prompt in order, once. The whole run must fit
+1–30 requests. Each response can request 16–4096 output tokens. Socket timeout is 1–120 seconds.
+These controls do not limit input costs, total charges or elapsed time.
+
+## Explicit dispatch
+
+Review prompts for sensitive information and confirm permission before sending. Keep credentials
+in environment variables. Cloud calls also require `EVALS_ALLOW_REMOTE=1`.
+
+| Provider | API contract | Credential |
+| --- | --- | --- |
+| openai | [Responses](https://developers.openai.com/api/reference/resources/responses/methods/create), store disabled | OPENAI_API_KEY |
+| anthropic | [Messages](https://platform.claude.com/docs/en/api/messages/create), version 2023-06-01 | ANTHROPIC_API_KEY |
+| ollama | [Chat](https://docs.ollama.com/api/chat), loopback port 11434, streaming disabled | None |
+
+Verify that the Ollama server runs a local model and does not forward prompts. The client disables
+proxies and redirects. Review notes, evidence IDs and reference answers stay out of the request body.
+Providers can still retain prompts under their own policies.
+
+```sh
+python -m ky_evals.providers decisions.json expected.json providers.json --send > comparison.json
+```
+
+Exit 0 means preview or all passed, 1 means at least one mismatch, and 2 indicates invalid setup
+or execution failure. A failed call stops the run without retries or a partial report.
+Earlier requests may still incur charges. Only complete single text replies are supported.
+Truncation, structured refusals and unexpected content stop the run.
+
+The report includes per-case results and hashes for replay checks, without raw answers.
+P95 is the nearest-rank 95th percentile of client round-trip times including network overhead.
+A missing token count makes that total null. Tokenizers and usage reporting differ between providers.
+One run is a snapshot. Repeat on representative cases before drawing conclusions.
