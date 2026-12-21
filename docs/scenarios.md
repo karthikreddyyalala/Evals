@@ -66,3 +66,24 @@ correct answer or a passing result. For example, for duplicate actions, seed
 a prior request and independently specify which reads are permitted and which
 writes are forbidden. Use the accepted prompt and those expectations in a
 [conversation fixture](conversations.md), then [run your application](live.md).
+
+## Generate a batch locally
+
+In Studio, choose **Design scenarios** and enter up to three distinct fictional
+requests, one per line. For example, vary the order status while keeping the
+same support policy. The equivalent command is
+
+```sh
+python -m ky_evals.scenarios draft "Answer return questions" --task answers --example "Can I return an unopened order?" --example "Can I return an opened order?" > draft.json
+```
+
+Two requests and one task produce six cases. Three requests and all three
+tasks produce 27. Review each case independently. Accept only relevant prompts
+and supply evidence IDs. The generator leaves all decisions and answers blank.
+A batch uses the examples array and preserves the case IDs from individual
+drafts. Single-request drafts keep the original example field.
+
+Use up to 800 characters per request. Blank lines in Studio are ignored.
+Duplicate requests after trimming are rejected. Model-assisted generation
+and its preview still take one request at a time. Check provider request
+limits separately before running a reviewed suite.
