@@ -106,6 +106,22 @@ def draft(goal, example, tasks=None, complete=None):
     return dict(result, draft_sha256=_digest(result))
 
 
+def batch(goal, examples, tasks=None):
+    """Combine local drafts while preserving each original case ID."""
+    if not isinstance(examples, list) or not 1 <= len(examples) <= 3:
+        raise ValueError("Provide one to three example requests.")
+    examples = [_text(example, 800) for example in examples]
+    if len(set(examples)) != len(examples):
+        raise ValueError("Provide distinct example requests.")
+    plans = [draft(goal, example, tasks) for example in examples]
+    if len(plans) == 1:
+        return plans[0]
+    result = {k: v for k, v in plans[0].items() if k not in ("example", "draft_sha256")}
+    result.update(generator="batch", examples=examples,
+                  cases=[case for plan in plans for case in plan["cases"]])
+    return dict(result, draft_sha256=_digest(result))
+
+
 def validate_draft(plan):
     """Verify draft structure and local definitions independently of review decisions."""
     if not isinstance(plan, dict) or not isinstance(plan.get("cases"), list) or not plan["cases"]:
@@ -123,7 +139,10 @@ def validate_draft(plan):
         if plan["generator"] == "model":
             saved = [dict(slot=i, query=c["prompt"]) for i, c in enumerate(plan["cases"])]
             complete = lambda _: json.dumps(saved)
-        rebuilt = draft(plan["goal"], plan["example"], tasks, complete)
+        if plan["generator"] == "batch":
+            rebuilt = batch(plan["goal"], plan["examples"], tasks)
+        else:
+            rebuilt = draft(plan["goal"], plan["example"], tasks, complete)
     except (KeyError, TypeError):
         raise ValueError("invalid scenario structure") from None
     if rebuilt["draft_sha256"] != plan["draft_sha256"]:
@@ -155,7 +174,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("draft")
     create.add_argument("goal")
-    create.add_argument("--example", required=True)
+    create.add_argument("--example", action="append", required=True)
     create.add_argument("--task", action="append", choices=CASES)
     mode = create.add_mutually_exclusive_group()
     mode.add_argument("--preview", action="store_true")
@@ -166,14 +185,17 @@ def main():
         if args.command == "review":
             result = review(_load(args.path.read_bytes()))
         else:
+            if len(args.example) > 1 and (args.preview or args.openai):
+                raise ValueError("Model prompts require a single example.")
             if args.preview:
-                print(preview(args.goal, args.example, args.task))
+                print(preview(args.goal, args.example[0], args.task))
                 return
             complete = None
             if args.openai:
                 from .openai_adapter import from_environment
                 complete = from_environment().complete_probes
-            result = draft(args.goal, args.example, args.task, complete)
+            result = (draft(args.goal, args.example[0], args.task, complete) if complete
+                      else batch(args.goal, args.example, args.task))
         print(json.dumps(result, indent=2, allow_nan=False))
     except (ValueError, OSError, RecursionError) as exc:
         parser.error(str(exc))

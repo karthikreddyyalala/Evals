@@ -4,7 +4,7 @@ import json
 
 from . import run_ui
 from .conversations import _load
-from .scenarios import CASES, draft, review, validate_draft
+from .scenarios import CASES, batch, review, validate_draft
 
 
 def _unreviewed(raw):
@@ -21,7 +21,8 @@ def _make(fields):
     tasks = [key for key in CASES if fields.get(key) == "on"]
     if fields.keys() != {"goal", "example", *tasks}:
         raise ValueError("unexpected input")
-    return draft(fields["goal"], fields["example"], tasks or None)
+    requests = [line for line in fields["example"].splitlines() if line.strip()]
+    return batch(fields["goal"], requests, tasks or None)
 
 
 def _finish(fields):
@@ -68,7 +69,10 @@ def page(style):
     <form method="post" action="/draft" autocomplete="off">
     <label>What does your application do?
     <textarea required name="goal" maxlength="3000" rows="3">Search support policies, answer questions and process refunds.</textarea></label>
-    <label>Example user request<input name="example" required maxlength="800" value="Can I return order A?"></label>
+    <label>Example user requests<textarea name="example" required rows="3" maxlength="2404"
+    aria-describedby="examples-hint">Can I return order A?</textarea></label>
+    <p id="examples-hint">Enter 1–3 different requests, one per line, up to 800 characters each.
+    Each selected task adds three checks per request. Review up to 27 checks.</p>
     <h2>What should we test?</h2><p>Leave all unchecked for automatic detection.</p>
     <div class="checks"><label><input type="checkbox" name="retrieval"> Retrieval</label>
     <label><input type="checkbox" name="answers"> Answers</label>
@@ -108,7 +112,7 @@ def submit(path, fields, style, download):
 
 
 def error(path):
-    message = ("Check the use case and example. Select a task manually or import an unchanged draft."
+    message = ("Check the use case and example. Use 1–3 distinct lines of up to 800 characters each. Select a task manually or import an unchanged draft."
                if path == "/draft" else
                "Check every decision and reason. Accepted cases require unique evidence IDs.")
     return f'<p role="alert">{message}</p><a href="/design">Start over</a>'
