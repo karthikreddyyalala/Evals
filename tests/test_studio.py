@@ -85,7 +85,8 @@ class StudioHttpTests(unittest.TestCase):
         self.assertEqual(self.request(Host="example.org")[0], 403)
         self.assertEqual(self.request("", Origin="https://example.org")[0], 403)
         self.assertEqual(self.request(urlencode(form()) + "&mode=clean")[0], 400)
-        self.assertEqual(self.request("private", **{"Content-Length": "99999999"})[0], 413)
+        # Reject at the headers without racing a body write against socket close on Windows.
+        self.assertEqual(self.request("", **{"Content-Length": "99999999"})[0], 413)
 
     def test_html_escaping_and_redaction(self):
         rows = demo(True)
