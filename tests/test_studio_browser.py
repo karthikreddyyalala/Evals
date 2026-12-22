@@ -172,3 +172,45 @@ class StudioBrowserTest(unittest.TestCase):
         self.call("/execute/sync", {"script": upload, "args": [{}]})
         self.wait_until("document.querySelector('#file-status').innerText.includes('complete comparison')")
         self.assertFalse(self.js("return !!document.querySelector('#scores table')"))
+
+    def test_dashboard_keyboard_and_reduced_motion(self):
+        self.start()
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setEmulatedMedia",
+                  "params":{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}})
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                  "params":{"width":320,"height":640,"deviceScaleFactor":1,"mobile":True}})
+        self.call("/url", {"url": self.js("return location.origin") + "/dashboard"})
+
+        def key(value):
+            self.call("/actions", {"actions":[{"type":"key","id":"keyboard","actions":[
+                {"type":"keyDown","value":value},{"type":"keyUp","value":value}]}]})
+
+        key("\uE004")  # Tab to the skip link.
+        self.assertEqual(self.js("return document.activeElement.hash"), "#tools")
+        key("\uE007")
+        self.wait_until("document.activeElement.id === 'tools'")
+        key("\uE004")
+        self.assertEqual(self.js("return document.activeElement.pathname"), "/design")
+        self.js("document.querySelector('.demo summary').focus()")
+        key("\uE007")
+        self.wait_until("document.querySelector('.demo details').open")
+        self.assertIn("30 days", self.js("return document.querySelector('.demo').innerText"))
+        self.assertEqual(self.js("return document.getAnimations().length"), 0)
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 320)
+
+
+class StudioOverviewTests(unittest.TestCase):
+    def test_dashboard_stays_self_contained_and_matches_demo(self):
+        from ky_evals.dashboard_ui import page
+        from ky_evals.run_ui import EXAMPLES
+        from ky_evals.studio import STYLE
+
+        html = page(STYLE)
+        self.assertIn('href="#tools"', html)
+        self.assertIn('id="tools" tabindex="-1"', html)
+        self.assertIn("<summary>", html)
+        for value in EXAMPLES["answers"]:
+            self.assertIn(value, html)
+        self.assertNotIn("<script", html)
+        self.assertNotIn("https://", html)
+        self.assertLess(len(html.encode()), 12 * 1024)
