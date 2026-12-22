@@ -1,0 +1,126 @@
+{
+  "one-shot": {
+    "baseline": {
+      "first_sentence": {
+        "exact_match": 0.0,
+        "f1": 0.107959505230985
+      },
+      "lexical_sentence": {
+        "exact_match": 0.0,
+        "f1": 0.16075669517732294
+      }
+    },
+    "coverage": 0.9375,
+    "latency_ms": {
+      "median": 406.146,
+      "p95": 700.4411500000001
+    },
+    "means": {
+      "exact_match": 0.08333333333333333,
+      "f1": 0.25214016527997213
+    },
+    "model": "smollm2-135m-instruct-q4_k_m",
+    "prompt_style": "one-shot",
+    "size": 48,
+    "total_completion_tokens": 914,
+    "total_prompt_tokens": 12707
+  },
+  "paired": {
+    "baseline_coverage": 0.875,
+    "baseline_prompt_style": "zero-shot",
+    "candidate_coverage": 0.9375,
+    "candidate_prompt_style": "one-shot",
+    "case_set_sha256": "5736d95bd169e8d209049e18ae931efd250ea8ce2bd85820c9162b064317931c",
+    "gate": {
+      "decision": "block",
+      "failures": [
+        "incomplete_candidate_coverage",
+        "candidate_exact_match_below_floor",
+        "case_regression"
+      ],
+      "policy": {
+        "allow_case_regressions": false,
+        "min_coverage": 1,
+        "min_exact_match": 0.5
+      }
+    },
+    "metrics": {
+      "exact_match": {
+        "baseline_mean": 0.0,
+        "candidate_mean": 0.08333333333333333,
+        "improvements": [
+          "57265700dd62a815002e8212",
+          "5725ba5038643c19005acbea",
+          "572fbb04a23a5019007fc8f8",
+          "570d3468b3d812140066d547"
+        ],
+        "regressions": [],
+        "unchanged": 44
+      },
+      "f1": {
+        "baseline_mean": 0.16856224951521379,
+        "candidate_mean": 0.25214016527997213,
+        "improvements": [
+          "57263677ec44d21400f3dc49",
+          "57282036ff5b5019007d9da0",
+          "56d98f0ddc89441400fdb55b",
+          "5728510f4b864d1900164937",
+          "57265700dd62a815002e8212",
+          "572805363acd2414000df26e",
+          "57264684708984140094c126",
+          "57268bf9dd62a815002e890b",
+          "5725ba5038643c19005acbea",
+          "5730035e04bcaa1900d77002",
+          "57296ab93f37b3190047836c",
+          "572fbb04a23a5019007fc8f8",
+          "56d7282f0d65d21400198409",
+          "57272bcb5951b619008f8685",
+          "57299a6f6aef051400155018",
+          "5730cb0fb7151e1900c0154c",
+          "570d3468b3d812140066d547"
+        ],
+        "regressions": [
+          "571090abb654c5140001f997",
+          "5730ac6b8ab72b1400f9c673",
+          "5725e6f6ec44d21400f3d72b",
+          "5728eff82ca10214002daade",
+          "5705e63175f01819005e7720",
+          "57378e311c456719005744b3",
+          "572647935951b619008f6eca",
+          "57281edd3acd2414000df4eb",
+          "57114e8d50c2381900b54a5b",
+          "56d70daa0d65d21400198336",
+          "57269424dd62a815002e8a20"
+        ],
+        "unchanged": 20
+      }
+    },
+    "sample_size": 48
+  },
+  "zero-shot": {
+    "baseline": {
+      "first_sentence": {
+        "exact_match": 0.0,
+        "f1": 0.107959505230985
+      },
+      "lexical_sentence": {
+        "exact_match": 0.0,
+        "f1": 0.16075669517732294
+      }
+    },
+    "coverage": 0.875,
+    "latency_ms": {
+      "median": 403.772,
+      "p95": 669.8018000000001
+    },
+    "means": {
+      "exact_match": 0.0,
+      "f1": 0.16856224951521379
+    },
+    "model": "smollm2-135m-instruct-q4_k_m",
+    "prompt_style": "zero-shot",
+    "size": 48,
+    "total_completion_tokens": 1195,
+    "total_prompt_tokens": 10883
+  }
+}

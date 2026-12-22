@@ -1,0 +1,114 @@
+{
+  "answer_reference_validation": {
+    "aggregate_values_verified": 8,
+    "sha256": "6c27d9393600a8e6c665adb2dc2c966ae7c7a70960064eb032711dc58914956a",
+    "tolerance": 1e-12,
+    "url": "https://raw.githubusercontent.com/huggingface/evaluate/main/metrics/squad/compute_score.py"
+  },
+  "answers": {
+    "first_sentence": {
+      "coverage": 1.0,
+      "means": {
+        "exact_match": 0.0002838221381267739,
+        "f1": 0.09754641420811107
+      },
+      "predicted": 10570,
+      "total": 10570
+    },
+    "lexical_sentence": {
+      "coverage": 1.0,
+      "means": {
+        "exact_match": 0.0021759697256386,
+        "f1": 0.18571142512462135
+      },
+      "predicted": 10570,
+      "total": 10570
+    },
+    "missing": {
+      "coverage": 0.0,
+      "means": {
+        "exact_match": 0.0,
+        "f1": 0.0
+      },
+      "predicted": 0,
+      "total": 10570
+    },
+    "oracle": {
+      "coverage": 1.0,
+      "means": {
+        "exact_match": 1.0,
+        "f1": 1.0
+      },
+      "predicted": 10570,
+      "total": 10570
+    }
+  },
+  "retrieval": {
+    "candidate_gate": "block",
+    "claims": 300,
+    "control_gate": "block",
+    "documents": 5183,
+    "k": 10,
+    "means": {
+      "baseline": {
+        "ndcg": 0.4829835214464738,
+        "precision": 0.065,
+        "recall": 0.5969444444444445,
+        "rr": 0.45690740740740743
+      },
+      "candidate": {
+        "ndcg": 0.6616762967340878,
+        "precision": 0.08733333333333335,
+        "recall": 0.7909444444444444,
+        "rr": 0.6276177248677248
+      },
+      "delta": {
+        "ndcg": 0.17869277528761401,
+        "precision": 0.022333333333333344,
+        "recall": 0.19399999999999995,
+        "rr": 0.1707103174603174
+      }
+    },
+    "outage_means": {
+      "baseline": {
+        "ndcg": 0.6616762967340878,
+        "precision": 0.08733333333333335,
+        "recall": 0.7909444444444444,
+        "rr": 0.6276177248677248
+      },
+      "candidate": {
+        "ndcg": 0.5993478609012144,
+        "precision": 0.07833333333333334,
+        "recall": 0.7109444444444445,
+        "rr": 0.5708320105820106
+      },
+      "delta": {
+        "ndcg": -0.0623284358328734,
+        "precision": -0.009000000000000008,
+        "recall": -0.07999999999999996,
+        "rr": -0.05678571428571422
+      }
+    },
+    "outage_regressions": 24,
+    "provenance": {
+      "claims_verified": 300,
+      "judgments_verified": 339
+    },
+    "recall_regressions": 5
+  },
+  "schema_version": 1,
+  "sources": {
+    "scifact.tar.gz": {
+      "sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+      "url": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz"
+    },
+    "scifact.zip": {
+      "sha256": "536e14446a0ba56ed1398ab1055f39fe852686ecad24a6306c80c490fa8e0165",
+      "url": "https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip"
+    },
+    "squad.json": {
+      "sha256": "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9",
+      "url": "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json"
+    }
+  }
+}
