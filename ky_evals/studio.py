@@ -148,7 +148,7 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 <= length <= MAX_BYTES:
                 return self._send(413, "Use smaller recordings. Encoded request limit is 8 MiB.")
             pairs = parse_qsl(self.rfile.read(length).decode(), keep_blank_values=True,
-                              strict_parsing=True, errors="strict", max_num_fields=28 if self.path in ("/review", "/run", "/providers") else 8)
+                              strict_parsing=True, errors="strict", max_num_fields={"/review": 82, "/run": 56, "/providers": 9}.get(self.path, 8))
             fields = dict(pairs)
             if len(fields) != len(pairs):
                 raise ValueError("duplicate fields")
