@@ -143,6 +143,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, "Local access only")
         if self.path not in ("/", "/draft", "/review", "/run", "/providers", "/calibrate", "/comparison") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) > 1 or self.headers.get_all("Transfer-Encoding"):
+            return self._send(400, "Ambiguous request framing")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= MAX_BYTES:

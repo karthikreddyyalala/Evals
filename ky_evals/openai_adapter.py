@@ -4,7 +4,9 @@ import json
 import os
 from threading import Lock
 from urllib.error import HTTPError, URLError
-from urllib.request import HTTPRedirectHandler, Request, build_opener
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
+
+from .http_response import read_body
 
 _ENDPOINT = "https://api.openai.com/v1/responses"
 _MAX_RESPONSE_BYTES = 4 * 1024 * 1024
@@ -46,15 +48,13 @@ def _http_transport(payload, api_key, timeout):
                                "Content-Type":"application/json","Accept":"application/json"},
                       method="POST")
     try:
-        with build_opener(_NoRedirect()).open(request, timeout=timeout) as result:
-            raw = result.read(_MAX_RESPONSE_BYTES + 1)
+        with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=timeout) as result:
+            raw = read_body(result, _MAX_RESPONSE_BYTES)
     except HTTPError as exc:
         # Never include provider error bodies, which can contain prompt data.
         raise ValueError(f"provider HTTP status {exc.code}") from None
     except (OSError, URLError):
         raise ValueError("provider connection failed") from None
-    if len(raw) > _MAX_RESPONSE_BYTES:
-        raise ValueError("provider response too large")
     try:
         return json.loads(raw, object_pairs_hook=_unique)
     except (ValueError, RecursionError):

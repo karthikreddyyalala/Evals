@@ -9,6 +9,7 @@ from time import perf_counter_ns
 from urllib.request import ProxyHandler, Request, build_opener
 
 from .conversations import _load
+from .http_response import read_body
 from .openai_adapter import _ENDPOINT, _MAX_RESPONSE_BYTES, _NoRedirect, _text_output
 from .pipeline import _blank, _preflight, _suite, run
 
@@ -56,9 +57,7 @@ def preview(plan, gold, config):
 
 def _send(request, timeout):
     with build_opener(ProxyHandler({}), _NoRedirect()).open(request, timeout=timeout) as result:
-        raw = result.read(_MAX_RESPONSE_BYTES + 1)
-        if result.status != 200 or len(raw) > _MAX_RESPONSE_BYTES:
-            raise ValueError
+        raw = read_body(result, _MAX_RESPONSE_BYTES)
     return _load(raw)
 
 
