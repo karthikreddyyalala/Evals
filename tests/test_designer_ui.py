@@ -259,3 +259,14 @@ class DesignerTests(unittest.TestCase):
                 self.assertEqual(code, 200)
                 self.assertIn('href="/dashboard"', view)
         self.assertEqual(self.request('/dashboard', {})[0], 400)
+
+    def test_comparison_upload(self):
+        from tests.test_providers import ENV, fixture, response
+        from ky_evals.providers import compare
+        self.assertIn('comparison-file', self.request('/providers')[1])
+        fields = dict(report=json.dumps(compare(*fixture(), env=ENV, transport=response)))
+        code, body = self.request('/comparison', fields)
+        self.assertEqual(code, 200)
+        self.assertIn('2 disagreements', body)
+        self.assertEqual(self.request('/comparison', dict(report='{}'))[0], 400)
+        self.assertEqual(self.request('/comparison', fields, 'https://example.org')[0], 403)

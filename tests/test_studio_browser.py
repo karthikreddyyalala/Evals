@@ -153,3 +153,22 @@ class StudioBrowserTest(unittest.TestCase):
         self.wait_until("location.pathname === '/try' && !!document.querySelector('#execute')")
         self.js("document.querySelector('a[href=\"/dashboard\"]').click()")
         self.wait_until("location.pathname === '/dashboard'")
+
+    def test_comparison_file_replacement(self):
+        from ky_evals.providers import compare
+        from tests.test_providers import ENV, fixture, response
+        report = compare(*fixture(), env=ENV, transport=response)
+        self.start()
+        self.call("/url", {"url": self.js("return location.origin") + "/providers"})
+        upload = """
+        const input = document.getElementById('comparison-file');
+        const transfer = new DataTransfer();
+        transfer.items.add(new File([JSON.stringify(arguments[0])], 'comparison.json'));
+        input.files = transfer.files;
+        input.dispatchEvent(new Event('change', {bubbles:true}));
+        """
+        self.call("/execute/sync", {"script": upload, "args": [report]})
+        self.wait_until("document.querySelector('#scores').innerText.includes('2 disagreements')")
+        self.call("/execute/sync", {"script": upload, "args": [{}]})
+        self.wait_until("document.querySelector('#file-status').innerText.includes('complete comparison')")
+        self.assertFalse(self.js("return !!document.querySelector('#scores table')"))
