@@ -1,13 +1,24 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "ky-retrieval-evals"
 dynamic = ["version"]
-description = "Offline paired retrieval comparisons"
+description = "Evaluate retrieval, model responses, and agent recordings"
+readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/karthikreddyyalala/Evals"
+Issues = "https://github.com/karthikreddyyalala/Evals/issues"
+
+[project.scripts]
+ky-evals = "ky_evals.__main__:main"
+ky-evals-studio = "ky_evals.studio:main"
 
 [tool.setuptools]
 packages = ["ky_evals"]
