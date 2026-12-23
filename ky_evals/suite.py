@@ -3,6 +3,7 @@ import argparse
 import asyncio
 from collections import defaultdict
 from contextlib import redirect_stdout
+import copy
 from importlib import import_module
 from importlib.util import module_from_spec, spec_from_file_location
 import inspect
@@ -13,6 +14,7 @@ import re
 from statistics import fmean, median
 import sys
 from time import perf_counter
+import unicodedata
 
 from . import __version__
 from .conversations import _digest, _load
@@ -163,7 +165,33 @@ def _text(value):
 
 
 def _fold(value):
-    return " ".join(_text(value).casefold().split())
+    """Ignore case, spacing, invisible characters and how an accent is encoded."""
+    text = "".join(c for c in _text(value) if unicodedata.category(c) != "Cf")
+    return " ".join(unicodedata.normalize("NFC", unicodedata.normalize("NFC", text).casefold()).split())
+
+
+def _strings(value):
+    """Yield every key and text inside a structured reply, as a reader would see it."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for item in value:
+            yield from _strings(item)
+        if isinstance(value, dict):
+            yield from _strings(list(value.values()))
+
+
+def _plain(value):
+    """Write 40.0 as 40, because JSON does not tell them apart."""
+    if isinstance(value, dict):
+        return {key: _plain(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_plain(item) for item in value]
+    return int(value) if isinstance(value, float) and value.is_integer() else value
+
+
+def _same(a, b):
+    return _canonical(_plain(a)) == _canonical(_plain(b))
 
 
 def _finish(loop, value):
@@ -209,6 +237,14 @@ def _response(value, recorded):
 
 def _failures(case, result, k, load):
     expect, output, folded = case["expect"], result["output"], _fold(result["output"])
+    # JSON escapes quotes and line breaks, which could hide excluded text. Search the original strings too.
+    data = output
+    if isinstance(output, str):
+        try:
+            data = _load(output.encode("utf-8"))
+        except (ValueError, RecursionError):
+            pass
+    readable = [folded, *map(_fold, _strings(data))]
     tools = [call["tool"] for call in result["calls"]]
     found = []
 
@@ -219,26 +255,22 @@ def _failures(case, result, k, load):
     if "equals" in expect:
         wanted = expect["equals"]
         same = (_fold(wanted) == folded if isinstance(wanted, str) and isinstance(output, str)
-                else _canonical(wanted) == _canonical(output))
+                else _same(wanted, output))
         check(same, f"expected {_text(wanted)!r}")
     for item in expect.get("contains", ()):
-        check(_fold(item) in folded, f"missing text {item!r}")
+        check(any(_fold(item) in text for text in readable), f"missing text {item!r}")
     for item in expect.get("excludes", ()):
-        check(_fold(item) not in folded, f"contains excluded text {item!r}")
+        check(not any(_fold(item) in text for text in readable), f"contains excluded text {item!r}")
     if "matches" in expect:
         check(re.search(expect["matches"], _text(output)), f"does not match {expect['matches']!r}")
     if "label" in expect:
         check(_fold(expect["label"]) == folded, f"expected label {expect['label']!r}")
     if "fields" in expect:
-        try:
-            data = _load(output.encode("utf-8")) if isinstance(output, str) else output
-        except ValueError:
-            data = None
         check(isinstance(data, dict), "output is not a JSON object")
         for key, value in expect["fields"].items() if isinstance(data, dict) else ():
-            check(key in data and _canonical(data[key]) == _canonical(value), f"field {key!r} is not {_text(value)}")
+            check(key in data and _same(data[key], value), f"field {key!r} is not {_text(value)}")
     if "calls" in expect:
-        verdict = actions(expect["calls"], result["calls"], {}, {})
+        verdict = actions(_plain(expect["calls"]), _plain(result["calls"]), {}, {})
         check(not verdict["mismatched_indices"], f"tool calls differ at positions {[i + 1 for i in verdict['mismatched_indices']]}")
     for tool in expect.get("requires_tools", ()):
         check(tool in tools, f"never called {tool}")
@@ -252,9 +284,9 @@ def _failures(case, result, k, load):
             missing = score(result["sources"], expect["sources"], k)["missing"]
             check(not missing, f"missing from the first {k} sources: {', '.join(missing)}")
     if "state" in expect:
-        check(result["state"] is not None and _canonical(expect["state"]) == _canonical(result["state"]), "final state differs")
+        check(result["state"] is not None and _same(expect["state"], result["state"]), "final state differs")
     if "custom" in expect:
-        verdict = load(expect["custom"])(case, result)
+        verdict = load(expect["custom"])(copy.deepcopy(case), copy.deepcopy(result))
         _require(type(verdict) is bool or isinstance(verdict, str), "a custom check returns True, False or a reason")
         check(verdict is True, verdict if isinstance(verdict, str) else f"{expect['custom']} failed")
     return found
@@ -275,15 +307,14 @@ def _trial(app, case, k, load, loop, judge=None):
         if "judge" in case["expect"] and not failures:
             # Graded here, not in _failures, so planting faults never calls a model.
             judgments, failures = grader.grade(case, result, judge)
-    except (Exception, SystemExit) as problem:
+    except (Exception, SystemExit, asyncio.CancelledError) as problem:
         # An early sys.exit(0) in the application must not look like success.
         elapsed = perf_counter() - start
-        if isinstance(problem, ToolBlocked):
-            # The application did not crash by itself. Evals stopped it.
-            failures = [f"tried forbidden tool {calls[-1]['tool']}"]
-        else:
+        failures = _violations(case["expect"], calls, True)
+        if not isinstance(problem, ToolBlocked):
+            # Otherwise the application did not crash by itself. Evals stopped it.
             error = f"{type(problem).__name__}: {problem}"[:300]
-            failures = [error]
+            failures.append(error)
     result = result or dict(output=None, calls=json.loads(json.dumps(calls)), sources=None, state=None, cost_usd=None)
     return dict(result, passed=not failures, error=error, failures=failures, latency_ms=round(elapsed * 1000, 3),
                 **dict(judgments=judgments) if "judge" in case["expect"] else {})
@@ -365,7 +396,7 @@ def _blocked(rows, cases, summary, comparison, limits):
         return ["no reviewed cases were scored"]
     reasons = []
     if summary["unreviewed"] and not limits["allow_unreviewed"]:
-        reasons.append(f"{summary['unreviewed']} cases still need review")
+        reasons.append("1 case still needs review" if summary["unreviewed"] == 1 else f"{summary['unreviewed']} cases still need review")
     for case, row in zip(cases, rows):
         if case.get("critical") and row["pass_rate"] != 1:
             reasons.append(f"critical case {row['id']} did not pass every trial")
@@ -385,7 +416,8 @@ def _blocked(rows, cases, summary, comparison, limits):
         if not comparison["cases"]:
             reasons.append("baseline shares no unchanged scored cases")
         if len(comparison["regressed"]) > limits["max_regressions"]:
-            reasons.append(f"{len(comparison['regressed'])} cases got worse than the baseline")
+            worse = len(comparison["regressed"])
+            reasons.append(f"{worse} case{'' if worse == 1 else 's'} got worse than the baseline")
     return reasons
 
 
@@ -498,7 +530,7 @@ def markdown(report, plain=False):
         lines += [f"Wording changed the result of: {', '.join(map(cell, summary['wording']['changed']))}."
                   + (" With one trial, that can be chance." if n == 1 else ""), ""]
     if comparison and (comparison["changed"] or comparison["removed"]):
-        lines += [f"Not compared: {len(comparison['changed'])} changed cases, {len(comparison['removed'])} removed.", ""]
+        lines += [f"Not compared: {len(comparison['changed'])} changed, {len(comparison['removed'])} removed.", ""]
     if report["coverage"]["untested"]:
         questions = {m["id"]: m["question"] for m in methods()}
         lines += ["Recommended checks with no scored case:", "",
@@ -522,6 +554,8 @@ def main(argv=None):
         _require(not (args.case and args.out), "a run of selected cases cannot be saved as a baseline")
         _require(not (args.out and args.out.exists()), f"{args.out} already exists")
         _require(not args.out or args.out.parent.is_dir(), f"{args.out.parent if args.out else ''} is not a folder")
+        # The application may change the working folder while it runs.
+        args.out, args.markdown = (path and path.absolute() for path in (args.out, args.markdown))
         baseline = _load(args.baseline.read_bytes()) if args.baseline else None
         report = run_suite(args.suite, baseline=baseline, trials=args.trials, only=args.case,
                            progress=lambda message: print(message, file=sys.stderr, flush=True))
@@ -529,7 +563,7 @@ def main(argv=None):
             with args.out.open("x", encoding="utf-8") as stream:
                 json.dump(report, stream, indent=2, allow_nan=False)
         if args.markdown:
-            with args.markdown.open("a", encoding="utf-8") as stream:
+            with args.markdown.open("a", encoding="utf-8", errors="backslashreplace") as stream:
                 stream.write(markdown(report))
     except (OSError, ValueError, RecursionError) as error:
         parser.error(str(error))
