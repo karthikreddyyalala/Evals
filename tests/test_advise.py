@@ -118,8 +118,9 @@ class AdviseTests(unittest.TestCase):
                 self.assertTrue(method["requires"] and method["sources"])
                 self.assertLessEqual(set(method["areas"]), set(AREAS))
                 used.update(method["sources"])
-                if method["guide"]:
-                    self.assertTrue((ROOT / "docs" / method["guide"]).is_file())
+                self.assertLessEqual(method["guides"].keys(), set(method["areas"]))
+                for guide in method["guides"].values():
+                    self.assertTrue((ROOT / "docs" / guide).is_file())
         self.assertEqual(used, set(SOURCES))
         for title, url in SOURCES.values():
             self.assertTrue(title and url.startswith("https://"))
@@ -131,6 +132,30 @@ class AdviseTests(unittest.TestCase):
         self.assertIn("- [ ]", text)
         for url in re.findall(r"\]\((.*?)\)", text):
             self.assertTrue(url.startswith("https://"))
+
+    def test_runnable_claims_match_the_project(self):
+        def guides(area):
+            return {m["id"]: set(m["guides"].values()) for m in advise(areas=[area])["methods"]}
+        self.assertEqual(guides("retrieval")["release_gate"], {"release-gate.md"})
+        self.assertEqual(guides("actions")["release_gate"], {"conversation-gate.md"})
+        self.assertEqual(guides("retrieval")["uncertainty"], {"uncertainty.md"})
+        # Neither workflow can read classification results.
+        for method in ("release_gate", "uncertainty", "scenario_set", "latency_cost"):
+            self.assertEqual(guides("classification")[method], set())
+        self.assertIn("order, length and self-preference", markdown(advise(areas=["answers"])))
+
+    def test_negated_words_become_questions(self):
+        for goal, area in (("Answers questions but never classifies tickets", "classification"),
+                           ("Search policies without a chat history", "conversation")):
+            plan = advise(goal)
+            self.assertNotIn(area, plan["areas"])
+            self.assertTrue(any("negated phrase" in q and area in q for q in plan["questions"]))
+
+    def test_python_ai_module_is_not_the_npm_package(self):
+        self.write("a.py", "from ai import game\n")
+        self.assertEqual(scan(self.root)["areas"], {})
+        self.write("b.ts", 'import { generateText } from "ai"\n')
+        self.assertEqual(scan(self.root)["areas"], {"answers": ["b.ts:1 imports ai"]})
 
     def test_project_names_cannot_inject_markup(self):
         self.write("a`<img src=x>.py", "import faiss\n") if sys.platform != "win32" else self.write("a`b.py", "import faiss\n")
