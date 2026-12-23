@@ -156,6 +156,14 @@ class PlannerStudyTests(unittest.TestCase):
         self.assertIn("Answers questions", prompts[0])
         self.assertEqual(len(prompts), 2)
 
+    def test_lenient_arm_reads_an_empty_object_as_no_areas(self):
+        for reply, strict, lenient in (("{}", None, []), ('{"areas": ["answers"]}', ["answers"], ["answers"]),
+                                       ("unsure", None, None)):
+            with self.subTest(reply):
+                arms = study.predict({"c00": "Answers questions"}, lambda prompt: reply)["arms"]
+                self.assertEqual(arms["generic_prompt"]["c00"], strict)
+                self.assertEqual(arms["generic_prompt_lenient"]["c00"], lenient)
+
     def test_server_failure_stops_the_run_instead_of_scoring_the_model_wrong(self):
         def offline(prompt):
             raise ConnectionRefusedError("server stopped")
