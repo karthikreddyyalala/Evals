@@ -97,7 +97,12 @@ class ProviderTests(unittest.TestCase):
         from ky_evals.openai_adapter import _http_transport
         from unittest.mock import MagicMock
         opener=MagicMock()
-        opener.open.return_value.__enter__.return_value.read.return_value=json.dumps(response({"items":[]})).encode()
+        from email.message import Message
+        reply = opener.open.return_value.__enter__.return_value
+        reply.read.return_value = json.dumps(response({"items":[]})).encode()
+        reply.status = 200
+        reply.headers = Message()
+        reply.headers["Content-Length"] = str(len(reply.read.return_value))
         with patch("ky_evals.openai_adapter.build_opener",return_value=opener):
             result=_http_transport({"model":"m"},"test-only",5)
         request=opener.open.call_args.args[0]
