@@ -57,7 +57,7 @@ def verify(wheel):
         assert planned["k"] == 3
         run([python, "-I", "-m", "ky_evals", "plan", "--goal", "Module check", "--k", "3"])
         advice = run([binary_dir / ("ky-evals-advise" + exe), ROOT / "ky_evals", "--goal", "Search policies"])
-        assert "# Evaluation plan" in advice and "recall" in advice.lower()
+        assert "# Evaluation plan" in advice and "every item that matters" in advice
         fixtures = [ROOT / "examples" / name for name in
                     ("suite.json", "cases.jsonl", "base.jsonl", "new.jsonl")]
         comparison = json.loads(run([cli, "run", *fixtures]))
