@@ -25,7 +25,7 @@ commands still work.
 ```sh
 python -m unittest discover -v
 python -m pip wheel --no-deps --wheel-dir dist .
-python scripts/verify_wheel.py dist/ky_retrieval_evals-0.3.0rc2-py3-none-any.whl
+python scripts/verify_wheel.py dist/ky_retrieval_evals-0.3.0rc3-py3-none-any.whl
 ```
 
 Use the actual built filename if the version changes. The verification script
@@ -96,5 +96,5 @@ The Docker-specific smoke test is defined in CI. A Docker build requires a
 working Docker engine; neither wheel verification nor an alternative Linux
 namespace runtime proves Docker itself executed the image. Distribution is a
 separate release step. Confirm the license and data redistribution terms, CI
-results, and registry ownership before publication. Version 0.3.0rc2 is a
+results, and registry ownership before publication. Version 0.3.0rc3 is a
 release candidate, not a tagged stable release.

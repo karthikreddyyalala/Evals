@@ -97,6 +97,14 @@ With few trials a case can drop by chance. Increase `trials` before deciding a s
 
 A saved report contains your application's full output. Keep it private if the inputs are.
 
+## Check the suite itself
+
+```sh
+ky-evals mutate accepted.json
+```
+
+This plants faults in the saved results, such as a blank reply or a repeated refund, and lists the ones your cases would miss. See [Would your tests notice?](mutate.md)
+
 ## Run it on every pull request
 
 ```yaml
@@ -104,7 +112,7 @@ A saved report contains your application's full output. Keep it private if the i
 - uses: actions/setup-python@v5
   with: {python-version: '3.12'}
 - run: pip install -r requirements.txt
-- uses: karthikreddyyalala/Evals@v0.3.0rc2
+- uses: karthikreddyyalala/Evals@v0.3.0rc3
   with:
     suite: evals/suite.json
     baseline: evals/accepted.json

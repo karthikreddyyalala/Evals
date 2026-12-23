@@ -95,6 +95,9 @@ def main():
     if sys.argv[1:2] == ["test"]:
         from .suite import main as run
         return run(sys.argv[2:])
+    if sys.argv[1:2] == ["mutate"]:
+        from .mutate import main as run
+        return run(sys.argv[2:])
     if sys.argv[1:2] == ["init"]:
         from .init import main as run
         return run(sys.argv[2:])
@@ -106,6 +109,7 @@ def main():
     commands.add_parser("init", help="add an evaluation suite to a project, or try --example")
     commands.add_parser("advise", help="read an AI project and suggest what to evaluate")
     commands.add_parser("test", help="run a suite against your application")
+    commands.add_parser("mutate", help="plant faults in a saved report and see what the suite misses")
     draft = commands.add_parser("plan", help="draft a retrieval suite")
     draft.add_argument("--goal", required=True)
     draft.add_argument("--k", type=int, required=True)
