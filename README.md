@@ -113,6 +113,8 @@ It has no checks yet for images, voice, video or agents that operate a browser o
 
 [Check your AI grader](https://github.com/karthikreddyyalala/Evals/blob/main/docs/grader.md) shows a small model whose 15 verdicts were all right, yet it never accepted a correct reply. It was unsure about the rest.
 
+[How we test Evals](https://github.com/karthikreddyyalala/Evals/blob/main/docs/testing.md) plants 1,157 bugs in the code that decides a release. Our tests caught 75% at first and 96% now. The page lists the false passes we found and fixed, and what this cannot show.
+
 [Held-out planner study](https://github.com/karthikreddyyalala/Evals/blob/main/docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
 
 [Stateful agent replay](https://github.com/karthikreddyyalala/Evals/blob/main/docs/bfcl-stateful.md) executes pinned Berkeley BFCL simulators on 400 archived conversations. A candidate improved 32 conversations but regressed 27, so the strict policy blocked it. Independent execution scores and official archived scores are reported separately.

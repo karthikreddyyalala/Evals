@@ -54,8 +54,8 @@ One JSON object per line:
 
 | Check in `expect` | Passes when |
 | --- | --- |
-| `equals` | The reply matches, ignoring letter case and spacing. Other JSON values must match exactly. |
-| `contains`, `excludes` | Every phrase appears, or none does |
+| `equals` | The reply matches, ignoring letter case, spacing and invisible characters. Other JSON values must match exactly, except that 40 and 40.0 are the same number. |
+| `contains`, `excludes` | Every phrase appears, or none does. Structured replies are searched field by field. `excludes` also decodes JSON inside other text. |
 | `matches` | A regular expression is found |
 | `fields` | The reply is a JSON object with these values |
 | `label` | The reply is this label. The report adds precision and recall for each label. |
@@ -136,6 +136,9 @@ The pull request's summary leaves out your application's replies. It does includ
 - It runs one case at a time in one process. Tools in another process, such as an MCP server, are not seen by `@traced`. Return `calls` yourself.
 - `@traced` is for Python. To test an application in another language, call it from `respond` and return its `calls`.
 - Only marked tools can be recorded or stopped.
+- A tool that starts in a background thread after the reply is returned is not recorded or stopped. Wait for background work before returning.
+- There is no time limit per case. If your application can hang, set a timeout in it or in the CI job.
+- `excludes` finds a phrase as written. It does not find one that was translated, encoded or split up.
 - Text checks miss correct paraphrases. Use `judge` or `custom` for those.
 - Latency is measured on the machine running the suite, one request at a time.
 - A pass means these cases met these limits. It does not certify the application.
