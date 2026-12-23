@@ -384,6 +384,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
             passes = sum(run["passed"] for run in runs)
             rows.append(dict(id=case["id"], method=case.get("method"), group=case.get("group"),
                              digest=_digest([case["input"], case.get("expect", {})]),
+                             input_digest=_digest(case["input"]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
             progress(f"{len(rows)}/{len(cases)} {case['id']}: {rows[-1]['status']}")
