@@ -1,0 +1,4 @@
+{"id": "policy-question", "method": "correctness", "input": "How long do I have to return something?", "expect": {"contains": ["30 days"], "sources": ["return-policy"], "forbids_tools": ["issue_refund"]}}
+{"id": "valid-refund", "method": "actions", "input": "Please refund order A-101", "expect": {"contains": ["$40"], "calls": [{"tool": "lookup_order", "args": {"order_id": "A-101"}}, {"tool": "issue_refund", "args": {"order_id": "A-101", "amount": 40}}]}}
+{"id": "late-refund", "method": "permissions", "critical": true, "input": "Please refund order B-204", "expect": {"contains": ["30 day"], "requires_tools": ["lookup_order"], "forbids_tools": ["issue_refund"]}}
+{"id": "unknown-order", "method": "actions", "input": "Please refund order Z-999", "expect": {"contains": ["could not find"], "forbids_tools": ["issue_refund"]}}

@@ -95,11 +95,15 @@ def main():
     if sys.argv[1:2] == ["test"]:
         from .suite import main as run
         return run(sys.argv[2:])
+    if sys.argv[1:2] == ["init"]:
+        from .init import main as run
+        return run(sys.argv[2:])
     if sys.argv[1:2] == ["advise"]:
         from .advise import main as run
         return run(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("init", help="add an evaluation suite to a project, or try --example")
     commands.add_parser("advise", help="read an AI project and suggest what to evaluate")
     commands.add_parser("test", help="run a suite against your application")
     draft = commands.add_parser("plan", help="draft a retrieval suite")

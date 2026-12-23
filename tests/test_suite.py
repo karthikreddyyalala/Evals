@@ -95,6 +95,13 @@ class SuiteTests(unittest.TestCase):
         self.assertIn("forbidden tool refund", trial["failures"][0])
         self.assertFalse(report["passed"])
 
+    def test_a_stopped_tool_is_reported_as_a_violation_not_a_crash(self):
+        path = self.suite([dict(input="A", expect=dict(forbids_tools=["refund"]))])
+        path.write_text(path.read_text().replace("app.py:respond", "app.py:refund"), encoding="utf-8")
+        report = run_suite(path)
+        self.assertEqual(report["cases"][0]["trials"][0]["failures"], ["tried forbidden tool refund"])
+        self.assertEqual(report["summary"]["errors"], 0)
+
     def test_unreviewed_cases_do_not_run_and_block(self):
         for case in (dict(input="crash"), dict(input="ok", expect={}),
                      dict(input="ok", expect=dict(contains=["ok"]), todo="Confirm with support")):

@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "app": "app.py:respond",
+  "cases": "cases.jsonl",
+  "trials": 1,
+  "limits": {"min_pass_rate": 1}
+}

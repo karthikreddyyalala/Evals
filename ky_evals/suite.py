@@ -19,7 +19,7 @@ from .conversations import _digest, _load
 from .design import _canonical, actions
 from .metrics import _check_ids, score
 from .playbook import methods
-from .trace import recording
+from .trace import ToolBlocked, recording
 from .uncertainty import MIN_FAMILIES, bootstrap_intervals
 
 LIMITS = {"min_pass_rate": 1, "min_pass_hat_k": None, "max_p95_ms": None, "max_cost_usd": None,
@@ -235,8 +235,12 @@ def _trial(app, case, k, load):
     except (Exception, SystemExit) as problem:
         # An early sys.exit(0) in the application must not look like success.
         elapsed = perf_counter() - start
-        error = f"{type(problem).__name__}: {problem}"[:300]
-        failures = [error]
+        if isinstance(problem, ToolBlocked):
+            # The application did not crash by itself. Evals stopped it.
+            failures = [f"tried forbidden tool {calls[-1]['tool']}"]
+        else:
+            error = f"{type(problem).__name__}: {problem}"[:300]
+            failures = [error]
     result = result or dict(output=None, calls=json.loads(json.dumps(calls)), sources=None, state=None, cost_usd=None)
     return dict(result, passed=not failures, error=error, failures=failures, latency_ms=round(elapsed * 1000, 3))
 

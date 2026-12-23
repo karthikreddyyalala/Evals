@@ -136,12 +136,10 @@ class AdviseTests(unittest.TestCase):
     def test_runnable_claims_match_the_project(self):
         def guides(area):
             return {m["id"]: set(m["guides"].values()) for m in advise(areas=[area])["methods"]}
-        self.assertEqual(guides("retrieval")["release_gate"], {"release-gate.md"})
-        self.assertEqual(guides("actions")["release_gate"], {"conversation-gate.md"})
         self.assertEqual(guides("retrieval")["uncertainty"], {"uncertainty.md"})
-        # Neither workflow can read classification results.
-        for method in ("release_gate", "uncertainty", "scenario_set", "latency_cost"):
-            self.assertEqual(guides("classification")[method], set())
+        self.assertEqual(guides("actions")["permissions"], {"suite.md"})
+        # The scenario drafter does not handle labels.
+        self.assertEqual(guides("classification")["scenario_set"], set())
         self.assertIn("order, length and self-preference", markdown(advise(areas=["answers"])))
 
     def test_negated_words_become_questions(self):

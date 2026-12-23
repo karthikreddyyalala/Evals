@@ -65,6 +65,36 @@ jobs:
           echo "EVALS_CHROMEDRIVER=$RUNNER_TEMP/chromedriver-linux64/chromedriver" >> "$GITHUB_ENV"
       - run: python -m unittest tests.test_studio_browser -v
 
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: The example has a planted bug, so this must be blocked
+        id: broken
+        continue-on-error: true
+        uses: ./
+        with:
+          suite: ky_evals/example/suite.json
+      - name: Fix the bug in a copy
+        shell: bash
+        env:
+          OUTCOME: ${{ steps.broken.outcome }}
+        run: |
+          test "$OUTCOME" = failure
+          status=0
+          ky-evals test ky_evals/example/suite.json --out before.json || status=$?
+          test "$status" = 1
+          cp -r ky_evals/example "fixed suite"
+          sed -i 's/RETURN_DAYS = 45/RETURN_DAYS = 30/' "fixed suite/app.py"
+      - uses: ./
+        with:
+          suite: fixed suite/suite.json
+          baseline: before.json
+          trials: '2'
+
   release:
     runs-on: ubuntu-latest
     steps:

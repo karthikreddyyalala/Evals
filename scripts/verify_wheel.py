@@ -58,6 +58,13 @@ def verify(wheel):
         run([python, "-I", "-m", "ky_evals", "plan", "--goal", "Module check", "--k", "3"])
         advice = run([binary_dir / ("ky-evals-advise" + exe), ROOT / "ky_evals", "--goal", "Search policies"])
         assert "# Evaluation plan" in advice and "every item that matters" in advice
+        run([cli, "init", "--example"])
+        suite = work / "evals" / "app.py"
+        assert "tried forbidden tool" in run([cli, "test", "--out", "before.json"], 1)
+        suite.write_text(suite.read_text(encoding="utf-8").replace("RETURN_DAYS = 45", "RETURN_DAYS = 30"), encoding="utf-8")
+        assert "# Evals: passed" in run([cli, "test", "--baseline", "before.json"])
+        run([cli, "init", ROOT / "ky_evals", "--goal", "Answers questions", "--dir", work / "drafts"])
+        assert "no reviewed cases" in run([cli, "test", work / "drafts" / "suite.json"], 1)
         fixtures = [ROOT / "examples" / name for name in
                     ("suite.json", "cases.jsonl", "base.jsonl", "new.jsonl")]
         comparison = json.loads(run([cli, "run", *fixtures]))
