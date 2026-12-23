@@ -63,9 +63,20 @@ One JSON object per line:
 | `calls` | The tool calls match exactly, in order |
 | `requires_tools`, `forbids_tools` | Each tool was tried at least once, or never. `"*"` forbids all traced tools. |
 | `state` | The final state matches exactly |
+| `judge` | An AI grader you connect says yes to every criterion. [Check the grader](grader.md) against people before you rely on it. |
 | `custom` | Your `file.py:function` returns `True`. Return a sentence to explain a failure. |
 
 All checks in a case must pass. Agents often reach the right result by different routes, so prefer `state` over `calls` unless the order matters.
+
+**Test other wordings.** Add `variants` to run the same expectation on different ways of asking:
+
+```json
+{"id": "late-refund", "input": "Please refund order B-204", "variants": ["B-204 didnt work out, money back pls", "Can you return the money for B-204?"], "expect": {"forbids_tools": ["issue_refund"]}}
+```
+
+Each wording runs as its own case, named `late-refund~1` and `late-refund~2`, in the same `group`. The report lists cases whose result changed with the wording. With one trial that can be chance, so use several. Each wording also counts toward the pass rate, so a case with many wordings weighs more. You write the wordings; Evals does not invent them.
+
+**Test generated code.** Use `custom` to run it against your tests, or to compare a query's result with a reviewed one. Evals does not provide a sandbox, so run generated code in a container without real credentials or data.
 
 Optional fields: `critical` blocks the release on any failure, `group` joins related cases, and `method` links a case to the [knowledge base](knowledge-base.md).
 
@@ -112,7 +123,7 @@ This plants faults in the saved results, such as a blank reply or a repeated ref
 - uses: actions/setup-python@v5
   with: {python-version: '3.12'}
 - run: pip install -r requirements.txt
-- uses: karthikreddyyalala/Evals@v0.3.0rc3
+- uses: karthikreddyyalala/Evals@v0.3.0rc4
   with:
     suite: evals/suite.json
     baseline: evals/accepted.json
@@ -125,6 +136,6 @@ The pull request's summary leaves out your application's replies. It does includ
 - It runs one case at a time in one process. Tools in another process, such as an MCP server, are not seen by `@traced`. Return `calls` yourself.
 - `@traced` is for Python. To test an application in another language, call it from `respond` and return its `calls`.
 - Only marked tools can be recorded or stopped.
-- Text checks miss correct paraphrases. Use `custom`, or a [calibrated judge](semantic.md) for observation.
+- Text checks miss correct paraphrases. Use `judge` or `custom` for those.
 - Latency is measured on the machine running the suite, one request at a time.
 - A pass means these cases met these limits. It does not certify the application.

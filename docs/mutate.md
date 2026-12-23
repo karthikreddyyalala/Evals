@@ -7,7 +7,7 @@ ky-evals test --out report.json
 ky-evals mutate report.json
 ```
 
-It does not run your application. Your own custom checks do run, so a check that calls a paid model will call it here too. The recording must come from `ky-evals test --out`.
+It does not run your application. Your own custom checks do run, so a check that calls a paid model will call it here too. Cases with an [AI grader](grader.md) are left out and listed, because planting faults never calls it. The recording must come from `ky-evals test --out`.
 
 ## What it plants
 

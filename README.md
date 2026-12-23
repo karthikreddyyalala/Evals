@@ -9,7 +9,7 @@ It runs on your machine with Python 3.10 or newer. It has no dependencies and ne
 ## Try it in a minute
 
 ```sh
-pip install git+https://github.com/karthikreddyyalala/Evals@v0.3.0rc3
+pip install git+https://github.com/karthikreddyyalala/Evals@v0.3.0rc4
 ky-evals init --example
 ky-evals test
 ```
@@ -37,7 +37,7 @@ Evals stopped the refund before it ran. Change `RETURN_DAYS` to 30 in `evals/app
 ky-evals init --goal "Answers customer questions and issues refunds"
 ```
 
-`evals/plan.md` lists what to test, the evidence each check needs, what it cannot show and the research behind it. The [knowledge base](docs/knowledge-base.md) has 31 methods and 37 sources.
+`evals/plan.md` lists what to test, the evidence each check needs, what it cannot show and the research behind it. The [knowledge base](docs/knowledge-base.md) has 38 methods and 46 sources.
 
 **2. Connect your application.** You wrap your own Python functions, so it does not depend on a framework. For an application in another language, call it from `respond` and return the tool calls it made.
 
@@ -65,7 +65,7 @@ ky-evals test --baseline accepted.json
 ```
 
 ```yaml
-- uses: karthikreddyyalala/Evals@v0.3.0rc3
+- uses: karthikreddyyalala/Evals@v0.3.0rc4
   with:
     suite: evals/suite.json
 ```
@@ -95,16 +95,23 @@ Read the [suite guide](docs/suite.md) for every check, repeated trials, release 
 | --- | --- |
 | Search and RAG | Recall, precision, ranking, and what it does when the sources have no answer |
 | Answers | Required facts, forbidden text, JSON fields, patterns or your own function |
+| Open-ended writing | Yes or no criteria decided by [an AI grader you connect](docs/grader.md), then compared with human labels |
+| Different wordings | The same expectation on several ways of asking |
+| Generated code | A check you write that runs it in your sandbox |
 | Classification | Precision and recall for each label |
 | Agents and tools | Tools it must or must never call, exact arguments, final state |
 | Reliability | Chance of passing several times in a row, crashes, latency and cost |
 | Every change | Cases that got worse, even when the average did not |
+
+It has no checks yet for images, voice, video or agents that operate a browser or desktop.
 
 ## Check the numbers
 
 [A real agent, two prompts](docs/refund-agent.md) ran 130 trials on a local model. The detailed prompt raised the pass rate from 44.6% to 66.2%, but three cases got worse, and in one trial it refunded the same order twice. Evals blocked both versions. The recordings are included, along with what our own checks missed.
 
 [Would your tests notice?](docs/mutate.md) plants 81 faults in those recordings and compares the result with 16 real failing cases. It includes the failures the score cannot see.
+
+[Check your AI grader](docs/grader.md) shows a small model that was right in 85% of the verdicts it gave and never accepted a correct reply.
 
 [Held-out planner study](docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
 
