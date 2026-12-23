@@ -55,7 +55,7 @@ One JSON object per line:
 | Check in `expect` | Passes when |
 | --- | --- |
 | `equals` | The reply matches, ignoring letter case, spacing and invisible characters. Other JSON values must match exactly, except that 40 and 40.0 are the same number. |
-| `contains`, `excludes` | Every phrase appears, or none does. Structured replies are searched field by field, so quotes and line breaks cannot hide a phrase. |
+| `contains`, `excludes` | Every phrase appears, or none does. Structured replies are searched field by field. `excludes` also decodes JSON inside other text. |
 | `matches` | A regular expression is found |
 | `fields` | The reply is a JSON object with these values |
 | `label` | The reply is this label. The report adds precision and recall for each label. |

@@ -78,7 +78,7 @@ def main():
             command = [sys.executable, "-B", "-m", "unittest", "-f", *TESTS[module]]
             env = dict(os.environ, PYTHONPATH=str(place), PYTHONDONTWRITEBYTECODE="1")
             try:
-                return subprocess.run(command, cwd=place, env=env, capture_output=True, timeout=90, stdin=subprocess.DEVNULL).returncode
+                return subprocess.run(command, cwd=place, env=env, capture_output=True, timeout=30, stdin=subprocess.DEVNULL).returncode
             except subprocess.TimeoutExpired:
                 return "timeout"
 
