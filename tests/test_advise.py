@@ -163,6 +163,7 @@ class AdviseTests(unittest.TestCase):
         self.assertNotIn("a`", text)
 
     def test_published_catalog_is_current(self):
+        self.assertIn(f"{len(methods())} methods and {len(SOURCES)} sources", (ROOT / "README.md").read_text(encoding="utf-8"))
         self.assertEqual((ROOT / "docs/knowledge-base.md").read_text(encoding="utf-8"), catalog_markdown())
 
     def test_cli(self):

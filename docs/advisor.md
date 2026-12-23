@@ -1,5 +1,7 @@
 # Plan an evaluation for your project
 
+This prints a plan. To create a suite you can run as well, use [`ky-evals init`](suite.md).
+
 ```sh
 python -m ky_evals.advise path/to/project --goal "What it does" > evaluation-plan.md
 ```

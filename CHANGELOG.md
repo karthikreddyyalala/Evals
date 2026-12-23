@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.3.0rc2
+
+- `ky-evals init` drafts an evaluation suite from your project. `--example` creates a working one with a planted bug.
+- `ky-evals test` runs reviewed cases on your real application, repeats trials, compares with a baseline and exits 1 when a release limit is broken.
+- `@traced` records tool attempts in any framework and stops the tools a case forbids.
+- A GitHub Action runs the same check on pull requests.
+- `ky-evals advise` reads a project and explains what to test, with sources.
+- A held-out study of the planner is registered and locked. It has no results yet, because it needs independent reviewers.
+
+Existing commands and report formats are unchanged.
+
+## 0.3.0rc1
+
+First public release candidate. See the [release notes](https://github.com/karthikreddyyalala/Evals/releases/tag/v0.3.0rc1).
