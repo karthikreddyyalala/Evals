@@ -34,6 +34,8 @@ These rules were committed before any held-out description was read.
 
 The locked run produced 12 unusable generic replies out of 80. Ten were an empty object, `{}`, which may have meant that no area applies. Counting them as wrong could favor the planner. The registered rule remains the primary analysis. We added a `generic_prompt_lenient` arm that reads `{}` as an empty selection, built from the same saved replies, and will report both. This was decided from the reply format alone, before any labels existed.
 
+This departs from the rule that locked predictions do not change, so it is recorded here. Adding the arm changed the predictions digest from `dabbf793fd7be3178dfc894e41ceabeb3a165370fe6002514672291d3efafb3f` to `f9d68fd13492f7c11d1c553c8bc79a226d20b073b08055da8797b0c1b44ede0c`. The replies and the three registered arms were compared and are identical. No model was run again. The first digest was never committed, so readers have to take that comparison on trust.
+
 ## Limits
 
 - Open-source repositories with these topics do not represent private or enterprise applications.
