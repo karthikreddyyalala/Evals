@@ -35,6 +35,17 @@ def _percentile(values, p):
     return ordered[left] + (pos - left) * (ordered[min(left + 1, len(ordered)-1)] - ordered[left])
 
 
+def bootstrap_intervals(rows, samples, seed):
+    """Percentile 95% intervals for column means, resampling whole rows."""
+    rng, n = Random(seed), len(rows)
+    distributions = [[] for _ in rows[0]]
+    for _ in range(samples):
+        selected = [rows[rng.randrange(n)] for _ in range(n)]
+        for i, values in enumerate(distributions):
+            values.append(fmean(row[i] for row in selected))
+    return [[_percentile(values, .025), _percentile(values, .975)] for values in distributions]
+
+
 def paired_uncertainty(report, families, *, samples=5000, seed=0):
     """Resample independent families, retaining the paired system differences.
 
@@ -85,22 +96,15 @@ def paired_uncertainty(report, families, *, samples=5000, seed=0):
     n = len(complete)
     status = ("incomplete_coverage" if incomplete else
               "too_few_families" if n < MIN_FAMILIES else "estimated")
-    distributions = [[] for _ in metrics]
-    if status == "estimated":
-        rng = Random(seed)
-        for _ in range(samples):
-            selected = [complete[rng.randrange(n)] for _ in range(n)]
-            for i in range(len(metrics)):
-                distributions[i].append(fmean(row[i] for row in selected))
+    intervals = (bootstrap_intervals(complete, samples, seed) if status == "estimated"
+                 else [None] * len(metrics))
     return dict(
         method="paired_family_percentile_bootstrap", status=status,
         weighting="equal_family", families=len(groups), complete_families=n,
         incomplete_families=incomplete, samples=samples, seed=seed,
         metrics={
             metric: dict(mean_family_delta=fmean(row[i] for row in complete) if n else None,
-                         interval_95=[_percentile(distributions[i], .025),
-                                      _percentile(distributions[i], .975)]
-                         if distributions[i] else None)
+                         interval_95=intervals[i])
             for i, metric in enumerate(metrics)
         },
     )

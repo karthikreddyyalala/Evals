@@ -59,6 +59,8 @@ Use `null` for unknown or partial relevance labels and `[]` when a reviewer foun
 
 ## Check the numbers
 
+[Held-out planner study](docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
+
 [Stateful agent replay](docs/bfcl-stateful.md) executes pinned Berkeley BFCL simulators on 400 archived conversations. A candidate improved 32 conversations but regressed 27, so the strict policy blocked it. Independent execution scores and official archived scores are reported separately.
 
 [Live CPU inference](docs/live-qa.md) runs 96 real model completions on a fixed SQuAD sample. A one-shot prompt improved token F1 from 16.86% to 25.21%, but the quality gate still blocked it because of incomplete coverage, low exact match and case-level regressions.
