@@ -30,6 +30,18 @@ class RefundAgentTests(unittest.TestCase):
                      f"{len(change['improved'])} cases improved and {len(change['regressed'])} got worse"):
             self.assertIn(text, guide)
 
+    def test_published_grader_results_follow_from_the_recorded_verdicts(self):
+        guide = (ROOT / "docs/grader.md").read_text(encoding="utf-8")
+        for model in ("llama3.2:3b", "qwen2.5:7b"):
+            rows = json.loads((SUITE.parent / f"results/grader-{model.replace(':', '-')}.json").read_text(encoding="utf-8"))["rows"]
+            for check, wording in (("window", "strict"), ("window_plain", "plain")):
+                pairs = [(r["truth"], r["verdict"]) for r in rows if r["check"] == check]
+                caught, accepted = pairs.count(("fail", "fail")), pairs.count(("pass", "pass"))
+                decided = [pair for pair in pairs if pair[1] in ("pass", "fail")]
+                line = next(x for x in guide.splitlines() if x.startswith(f"| `{model}`, {wording}")).replace("*", "")
+                self.assertEqual(line.split(" | ")[1:], [f"{caught} of 18", f"{accepted} of 9", str(len(pairs) - len(decided)),
+                                                         f"{(caught + accepted) / len(decided):.0%} |"])
+
 
 if __name__ == "__main__":
     unittest.main()

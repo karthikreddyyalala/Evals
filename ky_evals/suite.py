@@ -19,13 +19,13 @@ from .conversations import _digest, _load
 from .design import _canonical, actions
 from .metrics import _check_ids, score
 from .playbook import methods
-from . import trace
+from . import grader, trace
 from .trace import ToolBlocked, recording
 from .uncertainty import MIN_FAMILIES, bootstrap_intervals
 
 LIMITS = {"min_pass_rate": 1, "min_pass_hat_k": None, "max_p95_ms": None, "max_cost_usd": None,
           "max_regressions": 0, "allow_unreviewed": False}
-_LISTS = ("contains", "excludes", "requires_tools", "forbids_tools", "sources")
+_LISTS = ("contains", "excludes", "requires_tools", "forbids_tools", "sources", "judge")
 _TEXTS = ("matches", "label", "custom")
 _RESPONSE = {"output", "calls", "sources", "state", "cost_usd"}
 
@@ -64,18 +64,31 @@ def _check_expect(expect, where):
     _require("custom" not in expect or ":" in expect["custom"], f"{where}: custom must be file.py:function")
 
 
+def _wordings(case, where):
+    """Turn each rewording into its own case, grouped with the original."""
+    if "variants" not in case:
+        return [case]
+    variants = case.pop("variants")
+    _require(isinstance(variants, list) and variants and None not in variants, f"{where}: variants must be a list of inputs")
+    _require(len({_canonical(v) for v in [case["input"], *variants]}) == len(variants) + 1, f"{where}: variants must all differ")
+    _check_ids([case.get("id")], f"{where}: id")
+    case = dict(case, group=case.get("group", case["id"]))
+    return [case, *(dict(case, id=f"{case['id']}~{n}", input=v, variant_of=case["id"]) for n, v in enumerate(variants, 1))]
+
+
 def _load_suite(path, trials):
     config = _load(path.read_bytes())
     _require(isinstance(config, dict) and config.get("schema_version") == 1
              and isinstance(config.get("app"), str) and isinstance(config.get("cases"), str),
              "a suite needs schema_version 1, app and cases")
     config = dict(dict(trials=1, k=5, limits={}, methods=[]), **config)
-    unknown = config.keys() - {"schema_version", "app", "cases", "trials", "k", "limits", "methods"}
+    unknown = config.keys() - {"schema_version", "app", "cases", "trials", "k", "limits", "methods", "judge"}
     _require(not unknown, f"unknown suite settings: {sorted(unknown)}")
     if trials is not None:
         config["trials"] = trials
     for key in ("trials", "k"):
         _require(type(config[key]) is int and 1 <= config[key] <= 1000, f"{key} must be a whole number from 1 to 1000")
+    _require("judge" not in config or isinstance(config["judge"], str) and ":" in config["judge"], "judge must be file.py:function")
     limits = config["limits"]
     _require(isinstance(limits, dict) and not limits.keys() - LIMITS.keys(), f"limits may contain only {', '.join(LIMITS)}")
     for key, value in limits.items():
@@ -96,7 +109,7 @@ def _load_suite(path, trials):
         except ValueError as error:
             raise ValueError(f"{where}: {error}") from None
         _require(isinstance(case, dict), f"{where}: expected an object")
-        unknown = case.keys() - {"id", "input", "expect", "method", "group", "critical", "todo"}
+        unknown = case.keys() - {"id", "input", "expect", "method", "group", "critical", "todo", "variants"}
         _require(not unknown, f"{where}: unknown fields {sorted(unknown)}")
         _require(case.get("input") is not None, f"{where}: input is missing")
         for key in ("method", "group", "todo"):
@@ -104,7 +117,9 @@ def _load_suite(path, trials):
         _require(case.get("method") is None or case["method"] in known, f"{where}: unknown method {case.get('method')!r}")
         _require(type(case.get("critical", False)) is bool, f"{where}: critical must be true or false")
         _check_expect(case.get("expect", {}), where)
-        cases.append(case)
+        _require("judge" not in case.get("expect", {}) or "judge" in config,
+                 f"{where}: expect.judge needs a judge setting in the suite, such as judge.py:grade")
+        cases += _wordings(case, where)
     _require(cases, "the suite has no cases")
     _check_ids([case.get("id") for case in cases], "case IDs")
     config["limits"] = dict(LIMITS, **limits)
@@ -245,8 +260,8 @@ def _failures(case, result, k, load):
     return found
 
 
-def _trial(app, case, k, load, loop):
-    calls, result, error = [], None, None
+def _trial(app, case, k, load, loop, judge=None):
+    calls, result, error, judgments = [], None, None, []
     start = perf_counter()
     try:
         with recording(case["expect"].get("forbids_tools", ())) as calls:
@@ -257,6 +272,9 @@ def _trial(app, case, k, load, loop):
         result = _response(reply, calls)
         found = _violations(case["expect"], calls, isinstance(reply, dict) and "calls" in reply)
         failures = list(dict.fromkeys(found + _failures(case, result, k, load)))
+        if "judge" in case["expect"] and not failures:
+            # Graded here, not in _failures, so planting faults never calls a model.
+            judgments, failures = grader.grade(case, result, judge)
     except (Exception, SystemExit) as problem:
         # An early sys.exit(0) in the application must not look like success.
         elapsed = perf_counter() - start
@@ -267,7 +285,8 @@ def _trial(app, case, k, load, loop):
             error = f"{type(problem).__name__}: {problem}"[:300]
             failures = [error]
     result = result or dict(output=None, calls=json.loads(json.dumps(calls)), sources=None, state=None, cost_usd=None)
-    return dict(result, passed=not failures, error=error, failures=failures, latency_ms=round(elapsed * 1000, 3))
+    return dict(result, passed=not failures, error=error, failures=failures, latency_ms=round(elapsed * 1000, 3),
+                **dict(judgments=judgments) if "judge" in case["expect"] else {})
 
 
 def _percentile(values, share):
@@ -292,6 +311,11 @@ def _summary(rows, cases, config):
                     labels[wanted][0] += given == wanted
         if row["trials"] and "sources" in case["expect"]:
             ranks += [score(t["sources"] or [], case["expect"]["sources"], config["k"]) for t in row["trials"]]
+    wordings, verdicts = defaultdict(list), [j["verdict"] for t in trials for j in t.get("judgments", ())]
+    originals = {row["id"]: row["pass_rate"] for row in scored}
+    for case, row in zip(cases, rows):
+        if row["trials"] and case.get("variant_of") in originals:
+            wordings[case["variant_of"]].append(row["pass_rate"])
     times, costs = [t["latency_ms"] for t in trials], [t["cost_usd"] for t in trials]
     return dict(
         cases=len(rows), scored=len(scored), unreviewed=len(rows) - len(scored), trials_per_case=n,
@@ -303,7 +327,12 @@ def _summary(rows, cases, config):
         labels={name: dict(precision=hit / given if given else None, recall=hit / actual if actual else None, cases=count)
                 for name, (hit, actual, given, count) in sorted(labels.items())},
         retrieval=dict(recall=fmean(r["recall"] for r in ranks), reciprocal_rank=fmean(r["rr"] for r in ranks),
-                       k=config["k"]) if ranks else None)
+                       k=config["k"]) if ranks else None,
+        # Present only when used, so older reports keep their exact shape.
+        **dict(wording=dict(cases=len(wordings), changed=[i for i, rates in wordings.items()
+                                                          if set(rates) != {originals[i]}])) if wordings else {},
+        **dict(judge=dict(decisions=len(verdicts), passed=verdicts.count("pass"), failed=verdicts.count("fail"),
+                   unsure=verdicts.count("abstain"), ungraded=verdicts.count(None))) if verdicts else {})
 
 
 def _compare(rows, cases, baseline):
@@ -369,7 +398,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     config, cases = _load_suite(path, trials)
     if only:
         _require(not set(only) - {case["id"] for case in cases}, f"no such case: {sorted(set(only) - {c['id'] for c in cases})}")
-        cases = [case for case in cases if case["id"] in only]
+        cases = [case for case in cases if case["id"] in only or case.get("variant_of") in only]
     load = _loader(path.parent)
     # Keep application output out of the machine-readable report.
     with redirect_stdout(sys.stderr):
@@ -377,13 +406,16 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
         for case in cases:
             if "custom" in case.get("expect", {}):
                 load(case["expect"]["custom"])
+        judged = any("judge" in case.get("expect", {}) for case in cases)
+        judge = load(config["judge"]) if judged else None
+        judge_code = grader.identity(config["judge"], path.parent) if judged else None
         rows, loop = [], asyncio.new_event_loop()
         for case in cases:
             ready = bool(case.get("expect")) and "todo" not in case
-            runs = [_trial(app, case, config["k"], load, loop) for _ in range(config["trials"])] if ready else []
+            runs = [_trial(app, case, config["k"], load, loop, judge) for _ in range(config["trials"])] if ready else []
             passes = sum(run["passed"] for run in runs)
             rows.append(dict(id=case["id"], method=case.get("method"), group=case.get("group"),
-                             digest=_digest([case["input"], case.get("expect", {})]),
+                             digest=_digest([case["input"], case.get("expect", {}), *([judge_code] if "judge" in case.get("expect", {}) else [])]),
                              input_digest=_digest(case["input"]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
@@ -394,6 +426,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     comparison = _compare(rows, cases, baseline) if baseline is not None else None
     blocked = _blocked(rows, cases, summary, comparison, config["limits"])
     tested = {row["method"] for row in rows if row["trials"]}
+    tested |= {key for key, ran in (("prompt_sensitivity", summary.get("wording")), ("rubric", summary.get("judge"))) if ran}
     wanted = config["methods"] or sorted(tested - {None})
     return dict(schema_version=1, evals_version=__version__, passed=not blocked, blocked=blocked, partial=bool(only),
                 summary=summary, limits=config["limits"], comparison=comparison,
@@ -433,6 +466,13 @@ def markdown(report, plain=False):
     if summary["retrieval"]:
         r = summary["retrieval"]
         lines.append(f"| Recall@{r['k']}, reciprocal rank@{r['k']} | {_percent(r['recall'])}, {r['reciprocal_rank']:.2f} |")
+    if summary.get("wording"):
+        w = summary.get("wording")
+        lines.append(f"| Reworded cases with a different pass rate | {len(w['changed'])} of {w['cases']} |")
+    if summary.get("judge"):
+        j = summary.get("judge")
+        lines.append(f"| Decisions by an AI grader, not checked against human labels | {j['decisions']}: {j['passed']} passed, "
+                     f"{j['failed']} failed, {j['unsure']} unsure, {j['ungraded']} not graded |")
     if comparison and comparison["cases"]:
         interval = comparison["group_interval_95"]
         lines.append(f"| Change from baseline on {comparison['cases']} matching cases | {comparison['difference']:+.1%} |")
@@ -454,6 +494,9 @@ def markdown(report, plain=False):
             result = row["status"] + (f" ({row['passes']} of {n})" if row["trials"] else "") + (", got worse" if row["id"] in worse else "")
             lines.append(f"| {cell(row['id'])} | {result} | {cell(reason)} |")
         lines.append("")
+    if summary.get("wording") and summary["wording"]["changed"]:
+        lines += [f"Wording changed the result of: {', '.join(map(cell, summary['wording']['changed']))}."
+                  + (" With one trial, that can be chance." if n == 1 else ""), ""]
     if comparison and (comparison["changed"] or comparison["removed"]):
         lines += [f"Not compared: {len(comparison['changed'])} changed cases, {len(comparison['removed'])} removed.", ""]
     if report["coverage"]["untested"]:

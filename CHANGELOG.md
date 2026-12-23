@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0rc4
+
+- `expect.judge` sends yes or no criteria to an AI grader you connect. Only a clear pass passes.
+- `ky-evals check-judge` writes blank labels for people, then measures the grader against them.
+- `variants` runs one expectation on several wordings and lists cases whose result changes.
+- The knowledge base adds 7 methods and 9 sources, including rubrics, preference tests, generated code, simulated users and multi-agent handoffs. It now states what it does not cover.
+
+Existing commands are unchanged. Reports from earlier versions still load and compare.
+
 ## 0.3.0rc3
 
 - `ky-evals mutate` plants faults in a saved report and lists the ones your suite would miss. It suggests checks only after testing them on your recordings.

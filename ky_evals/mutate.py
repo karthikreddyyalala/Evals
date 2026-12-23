@@ -165,6 +165,8 @@ def mutate(report, path="evals/suite.json"):
             reason = None
             if not case.get("expect") or "todo" in case:
                 reason = "the case still needs review"
+            elif "judge" in case["expect"]:
+                reason = "an AI grader checks this case, and planting faults never calls it"
             elif row is None:
                 reason = "the case was not recorded"
             elif "input_digest" in row:

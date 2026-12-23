@@ -142,6 +142,21 @@ class AdviseTests(unittest.TestCase):
         self.assertEqual(guides("classification")["scenario_set"], set())
         self.assertIn("order, length and self-preference", markdown(advise(areas=["answers"])))
 
+    def test_generated_code_is_its_own_area(self):
+        plan = advise("Turns questions into SQL queries")
+        self.assertIn("code", plan["areas"])
+        code = {m["id"]: m for m in plan["methods"] if "code" in m["areas"]}
+        self.assertEqual(set(code["generated_code"]["guides"].values()), {"suite.md"})
+        self.assertTrue(code["release_gate"]["guides"])
+        self.assertNotIn("code", advise("Answers questions about our dress code")["areas"])
+        for goal in ("Writes video scripts", "Generates fitness programs", "Generates promo codes"):
+            self.assertNotIn("code", advise(goal)["areas"], goal)
+        self.assertIn("code", advise("Writes Python scripts")["areas"])
+        self.assertNotIn("generated_code", [m["id"] for m in advise(areas=["answers"])["methods"]])
+
+    def test_what_is_missing_is_stated(self):
+        self.assertIn("images, voice", catalog_markdown())
+
     def test_negated_words_become_questions(self):
         for goal, area in (("Answers questions but never classifies tickets", "classification"),
                            ("Search policies without a chat history", "conversation")):
