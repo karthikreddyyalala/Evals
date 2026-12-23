@@ -1,8 +1,10 @@
 """Grade replies with an AI model, then measure that model against people."""
 import argparse
+from asyncio import CancelledError
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import sys
 
 from .calibration import calibrate
@@ -25,7 +27,9 @@ def _decide(raw):
     """Read one verdict. Extra keys are ignored, but a missing or unknown verdict is an error."""
     if not isinstance(raw, str):
         raise ValueError("the grader must return JSON text")
-    row = json.loads(raw, object_pairs_hook=_unique_keys)
+    # Many models wrap JSON in a code fence. Any other text around it is still an error.
+    fenced = re.fullmatch(r"\s*```(?:json)?\s*\n(.*)\n\s*```\s*", raw, re.S)
+    row = json.loads(fenced[1] if fenced else raw, object_pairs_hook=_unique_keys)
     if not isinstance(row, dict) or row.get("verdict") not in VERDICTS:
         raise ValueError(f"verdict must be one of {', '.join(VERDICTS)}")
     if not isinstance(row.get("rationale"), str) or not row["rationale"].strip():
@@ -42,10 +46,10 @@ def grade(case, result, complete):
             instruction=INSTRUCTION, criterion=criterion, request=case["input"], answer=result["output"],
             recorded=dict(tool_calls=result["calls"], final_state=result["state"])), ensure_ascii=False)
         try:
-            if not result["output"] or isinstance(result["output"], str) and not result["output"].strip():
+            if result["output"] in (None, "", [], {}) or isinstance(result["output"], str) and not result["output"].strip():
                 raise ValueError("the reply was blank")
             verdict, rationale = _decide(complete(prompt))
-        except (Exception, SystemExit) as error:
+        except (Exception, SystemExit, CancelledError) as error:
             verdict, rationale = None, f"{type(error).__name__}: {error}"[:300]
             cause = f" ({type(error).__name__})"
         judgments.append(dict(criterion=criterion, verdict=verdict, rationale=rationale))
@@ -148,7 +152,7 @@ def main(argv=None):
         report = _load(args.report.read_bytes())
         if not args.labels.exists():
             rows = sheet(report, args.suite)
-            with args.labels.open("x", encoding="utf-8") as stream:
+            with args.labels.open("x", encoding="utf-8", errors="backslashreplace") as stream:
                 stream.writelines(json.dumps(row, ensure_ascii=False) + "\n" for row in rows)
             print(f"Wrote {len(rows)} replies to {args.labels}. Ask someone who has not seen the grader's verdicts to set\n"
                   "human to pass or fail on each line, then run this command again. The file contains application output.")

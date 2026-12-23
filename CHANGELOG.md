@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.0rc5
+
+- Install with `pip install ky-evals`. The package was called `ky-retrieval-evals`, so run `pip uninstall ky-retrieval-evals` first if you installed an earlier version.
+- Fixed false passes: `excludes` missed text that contained quotes, backslashes or line breaks in a structured reply, and text with invisible characters or separately stored accents. It also finds text in JSON inside a sentence or code fence. **Run your suite again if you use `excludes` to catch leaks.**
+- Fixed a false pass where a custom check that edited its case made later trials pass.
+- A cancelled request is one failed trial and no longer ends the run. A stopped tool is named even when a framework wraps the error.
+- Reports are saved where you asked, even if the application changes folder.
+- 40 and 40.0 now match. An AI grader may wrap its JSON in a code fence, and a reply of 0 is graded.
+- Because matching changed, a case can differ from an older baseline when your application did not change. Save a new baseline after you review the difference.
+- Added [how we test Evals](docs/testing.md), with bugs planted in our own code.
+
+Commands, `import ky_evals` and report formats are unchanged.
+
 ## 0.3.0rc4
 
 - `expect.judge` sends yes or no criteria to an AI grader you connect. Only a clear pass passes.
