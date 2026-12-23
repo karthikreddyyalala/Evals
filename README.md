@@ -4,6 +4,17 @@ A support assistant finds the right return policy. It tells the customer they ha
 
 Which part broke? Evals lets you check what an application retrieved, what it said, and what it actually did. You can replay recorded outputs in a local browser or run the same checks from Python.
 
+## Get an evaluation plan for your project
+
+Point Evals at an AI project. It reads the code without running it, then writes a checklist of what to test before production, with a source for every method. No API key is needed and nothing leaves your machine.
+
+```sh
+pip install git+https://github.com/karthikreddyyalala/Evals
+ky-evals-advise path/to/project --goal "Answers customer questions and issues refunds" > evaluation-plan.md
+```
+
+The plan cites the lines that led to each suggestion, asks about what it could not tell and marks which checks Evals can run for you. Read [how the advisor works](docs/advisor.md) or browse the [knowledge base](docs/knowledge-base.md).
+
 ## Try the refund example
 
 From the repository root, run this with Python 3.10 or newer. The demo uses fictional data and the Python standard library. You don’t need an API key.

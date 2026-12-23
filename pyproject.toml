@@ -19,6 +19,7 @@ Issues = "https://github.com/karthikreddyyalala/Evals/issues"
 [project.scripts]
 ky-evals = "ky_evals.__main__:main"
 ky-evals-studio = "ky_evals.studio:main"
+ky-evals-advise = "ky_evals.advise:main"
 
 [tool.setuptools]
 packages = ["ky_evals"]
