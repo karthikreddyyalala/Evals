@@ -73,3 +73,33 @@ timings and token totals for consistency. It cannot authenticate a file's
 origin. The table highlights cases where models differ on exact match.
 Models that all fail a case can still produce different answers. An
 unavailable token count means at least one case lacked usage data.
+
+## One-request connectivity check
+
+Run a fixed synthetic answer case without providing your own evaluation data.
+This is a connectivity and exact-match smoke check, not a model quality benchmark.
+Replace `MODEL_ID` with an available model in your account or local installation.
+
+```sh
+python -m ky_evals.provider_probe openai MODEL_ID
+```
+
+The default previews one request with a 64-token output ceiling and makes no
+network calls. With the appropriate API key already set in your environment and
+`EVALS_ALLOW_REMOTE=1`, explicitly dispatch one request:
+
+```sh
+python -m ky_evals.provider_probe openai MODEL_ID --send
+```
+
+Use `anthropic` or `ollama` to check another provider. You can adjust the
+output cap or socket timeout. The result contains the request count, normalized
+token measurement, elapsed time, exact-match result and digests. It does not
+contain the API key or raw reply. A real cloud request may incur charges;
+the probe does not retry or run automatically in CI.
+
+The OpenAI Responses and Claude Messages payloads and Ollama Chat contract are
+tested against a local HTTP fixture. This validates our serialization, HTTP
+request, auth header selection, response parsing and scoring. It is distinct
+from authenticated testing against a deployed service. The fixture uses dummy
+credentials and cannot validate model availability, production quotas or billing.
