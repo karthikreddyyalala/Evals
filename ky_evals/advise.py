@@ -246,14 +246,14 @@ def catalog_markdown():
         *_sections(items)]).rstrip() + "\n"
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="ky-evals advise", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("path", nargs="?", type=Path, help="project folder to read")
     parser.add_argument("--goal", help="what the application does, in plain English")
     parser.add_argument("--area", action="append", default=[], choices=AREAS, help="add an area the scan missed")
     parser.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
     parser.add_argument("--catalog", action="store_true", help="print the whole knowledge base")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     # Redirected output must stay UTF-8 on Windows.
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     if args.catalog:
