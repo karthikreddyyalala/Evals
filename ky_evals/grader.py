@@ -37,6 +37,7 @@ def grade(case, result, complete):
     """Return one judgment per criterion and a reason for each that is not a clear pass."""
     judgments, failures = [], []
     for criterion in case["expect"]["judge"]:
+        cause = ""
         prompt = json.dumps(dict(
             instruction=INSTRUCTION, criterion=criterion, request=case["input"], answer=result["output"],
             recorded=dict(tool_calls=result["calls"], final_state=result["state"])), ensure_ascii=False)
@@ -46,11 +47,12 @@ def grade(case, result, complete):
             verdict, rationale = _decide(complete(prompt))
         except (Exception, SystemExit) as error:
             verdict, rationale = None, f"{type(error).__name__}: {error}"[:300]
+            cause = f" ({type(error).__name__})"
         judgments.append(dict(criterion=criterion, verdict=verdict, rationale=rationale))
         if verdict != "pass":
             # The rationale can quote the reply, so it stays in the full report.
             failures.append({"fail": "AI grader failed", "abstain": "AI grader was unsure about",
-                             None: "AI grader could not grade"}[verdict] + f" {criterion!r}")
+                             None: f"AI grader could not grade{cause}"}[verdict] + f" {criterion!r}")
     return judgments, failures
 
 

@@ -111,7 +111,7 @@ It has no checks yet for images, voice, video or agents that operate a browser o
 
 [Would your tests notice?](docs/mutate.md) plants 81 faults in those recordings and compares the result with 16 real failing cases. It includes the failures the score cannot see.
 
-[Check your AI grader](docs/grader.md) shows a small model that was right in 85% of the verdicts it gave and never accepted a correct reply.
+[Check your AI grader](docs/grader.md) shows a small model whose 15 verdicts were all right, yet it never accepted a correct reply. It was unsure about the rest.
 
 [Held-out planner study](docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
 

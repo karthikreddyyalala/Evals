@@ -40,7 +40,7 @@ _HOSTS = ("api.openai.com", "api.anthropic.com", "generativelanguage.googleapis.
 _JS_IMPORT = re.compile(r"""(?:\bfrom\s*|\brequire\(\s*|\bimport\s*\(?\s*)["']([^"'\n]+)["']""")
 _WORDS = {
     "conversation": r"\b(?:chat\w*|conversation\w*|multi-turn|assistants?|follow-up questions?)\b",
-    "code": r"\b(?:sql|text-to-sql|(?:writ|generat|fix|refactor|edit)\w*\s+(?:\w+\s+){0,2}(?:code|scripts?|functions?|programs?|unit tests?|pull requests?)|coding (?:agents?|assistants?))\b",
+    "code": r"\b(?:sql|text-to-sql|(?:writ|generat|fix|refactor|edit)\w*\s+(?:\w+\s+){0,2}(?:code|(?:python|shell|bash|javascript|typescript) (?:scripts?|functions?|programs?)|unit tests?|pull requests?)|coding (?:agents?|assistants?))\b",
     "classification": r"\b(?:classif\w+|categori[sz]\w+|label(?:s|ling|ing)|triag\w+|extracts?|moderat\w+|routes? (?:tickets?|requests?))\b",
 }
 

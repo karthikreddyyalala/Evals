@@ -5,12 +5,13 @@ The right verdict is known by construction, not from human labels:
 - window_plain: the same replies with a simpler criterion, written after seeing the first result.
 - refunds: the recorded final state either holds exactly one refund or it does not.
 
-Run with JUDGE_MODEL=name python examples/refund_agent/check_grader.py
+Run with JUDGE_MODEL=name python examples/refund_agent/check_grader.py NEW_FILE.json
 """
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import re
+import sys
 
 from ky_evals.calibration import calibrate
 from ky_evals.grader import grade
@@ -50,12 +51,10 @@ def run(item):
 
 
 if __name__ == "__main__":
-    out = HERE / f"results/grader-{judge.MODEL.replace(':', '-')}.json"
-    # Keep finished checks, so adding a criterion does not rerun the others.
-    rows = json.loads(out.read_text("utf-8"))["rows"] if out.exists() else []
-    done = {r["check"] for r in rows}
+    if len(sys.argv) != 2 or Path(sys.argv[1]).exists():
+        sys.exit("Give the path of a new file for the results.")
     with ThreadPoolExecutor(4) as pool:
-        rows += pool.map(run, [item for item in items() if item[0] not in done])
+        rows = list(pool.map(run, items()))
     summary = {}
     for kind in CRITERIA:
         mine = [r for r in rows if r["check"] == kind]
@@ -65,4 +64,4 @@ if __name__ == "__main__":
                              caught=found["tp"], missed=found["fn"], false_alarms=found["fp"], accepted=found["tn"],
                              agreement=found["agreement"], cohen_kappa=found["cohen_kappa"])
         print(kind, summary[kind])
-    out.write_text(json.dumps(dict(model=judge.MODEL, criteria=CRITERIA, summary=summary, rows=rows), indent=1) + "\n", encoding="utf-8")
+    Path(sys.argv[1]).write_text(json.dumps(dict(model=judge.MODEL, criteria=CRITERIA, summary=summary, rows=rows), indent=1) + "\n", encoding="utf-8")

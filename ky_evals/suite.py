@@ -312,10 +312,10 @@ def _summary(rows, cases, config):
         if row["trials"] and "sources" in case["expect"]:
             ranks += [score(t["sources"] or [], case["expect"]["sources"], config["k"]) for t in row["trials"]]
     wordings, verdicts = defaultdict(list), [j["verdict"] for t in trials for j in t.get("judgments", ())]
-    for case, row in zip(cases, rows):
-        if row["trials"] and "variant_of" in case:
-            wordings[case["variant_of"]].append(row["pass_rate"])
     originals = {row["id"]: row["pass_rate"] for row in scored}
+    for case, row in zip(cases, rows):
+        if row["trials"] and case.get("variant_of") in originals:
+            wordings[case["variant_of"]].append(row["pass_rate"])
     times, costs = [t["latency_ms"] for t in trials], [t["cost_usd"] for t in trials]
     return dict(
         cases=len(rows), scored=len(scored), unreviewed=len(rows) - len(scored), trials_per_case=n,

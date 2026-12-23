@@ -204,7 +204,7 @@ Split quality into specific yes or no criteria, such as whether a summary keeps 
 
 **Blind spot:** An AI grader can prefer long answers or AI-written ones. It measures your criteria, not everything readers care about.
 
-**Run it with Evals:** [suite.md](https://github.com/karthikreddyyalala/Evals/blob/main/docs/suite.md). Sends each criterion to a grader you connect. Doubt or an unreadable verdict never passes.
+**Run it with Evals:** [grader.md](https://github.com/karthikreddyyalala/Evals/blob/main/docs/grader.md). Sends each criterion to a grader you connect. Doubt or an unreadable verdict never passes.
 
 Sources: [G-Eval: NLG Evaluation using GPT-4 with Better Human Alignment (2023)](https://arxiv.org/abs/2303.16634), [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023)](https://arxiv.org/abs/2306.05685), [LLM Evals: Frequently Asked Questions, Hamel Husain and Shreya Shankar](https://hamel.dev/blog/posts/evals-faq/)
 
@@ -386,7 +386,7 @@ Compare the judge with independent human labels and report missed failures, fals
 
 **Blind spot:** Agreement on one task or language does not transfer to another.
 
-**Run it with Evals:** [suite.md](https://github.com/karthikreddyyalala/Evals/blob/main/docs/suite.md). Measures agreement with human labels. Tests for order, length and self-preference are not automated.
+**Run it with Evals:** [grader.md](https://github.com/karthikreddyyalala/Evals/blob/main/docs/grader.md). Measures agreement with human labels. Tests for order, length and self-preference are not automated.
 
 Sources: [Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena (2023)](https://arxiv.org/abs/2306.05685), [Large Language Models are not Fair Evaluators (2023)](https://arxiv.org/abs/2305.17926), [LLM Evaluators Recognize and Favor Their Own Generations (2024)](https://arxiv.org/abs/2404.13076)
 

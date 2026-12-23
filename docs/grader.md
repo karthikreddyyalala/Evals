@@ -19,7 +19,7 @@ def grade(prompt):
         return json.load(response)["message"]["content"]
 ```
 
-Any provider works the same way. A paid model is called once per criterion, per trial. Use a different model from the one you are testing, because models can [favor their own writing](https://arxiv.org/abs/2404.13076).
+Any provider works the same way. A paid model is called once per criterion, per trial, and `max_cost_usd` does not include those calls. Use a different model from the one you are testing, because models can [favor their own writing](https://arxiv.org/abs/2404.13076).
 
 Name it in `suite.json`:
 
@@ -63,7 +63,7 @@ We gave two small local models recorded replies from the [refund agent](refund-a
 | `qwen2.5:7b`, strict wording | 18 of 18 | 1 of 9 | 4 | 83% |
 | `qwen2.5:7b`, plain wording | 18 of 18 | 7 of 9 | 0 | 93% |
 
-The smaller model looked accurate and never accepted a correct reply. Its agreement beyond chance with the strict wording was 0. With the larger model, a simpler criterion fixed most of the problem.
+With the plain wording, every verdict the smaller model gave was right, and it still never accepted a correct reply. It was unsure about all nine. Used as a release check, it would block everything. So look at what a grader accepts and how often it is unsure, not only at agreement. With the larger model, a simpler criterion fixed most of the problem.
 
 Both models also checked whether the recorded state held exactly one refund, on 52 trials. `qwen2.5:7b` was right on all 52. `llama3.2:3b` passed 3 of the 43 that did not. For a fact like this, use `state` instead, which is exact and free.
 
@@ -71,8 +71,8 @@ What this does not show:
 
 - The right verdicts come from how we built the test, not from human labels.
 - We wrote the plain criterion after seeing the strict result, so treat it as a demonstration, not a fair comparison of the two wordings.
-- The strict criterion said "undamaged items", which some of the replies implied without saying. Part of that result is our wording.
+- The strict criterion said "undamaged items", which some of the replies implied without saying. So the strict rows compare with the verdict we intended, and part of that result is our wording.
 - `qwen2.5:7b` also wrote the original replies.
 - 27 related replies from one agent say nothing about other models or tasks.
 
-[The verdicts](../examples/refund_agent/results) are in the repository. To repeat the test, run `python examples/refund_agent/check_grader.py` from the project folder with Evals installed.
+[The verdicts](../examples/refund_agent/results) are in the repository. To repeat the test, run `python examples/refund_agent/check_grader.py new-results.json` from the project folder with Evals installed.

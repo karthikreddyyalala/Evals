@@ -149,6 +149,9 @@ class AdviseTests(unittest.TestCase):
         self.assertEqual(set(code["generated_code"]["guides"].values()), {"suite.md"})
         self.assertTrue(code["release_gate"]["guides"])
         self.assertNotIn("code", advise("Answers questions about our dress code")["areas"])
+        for goal in ("Writes video scripts", "Generates fitness programs", "Generates promo codes"):
+            self.assertNotIn("code", advise(goal)["areas"], goal)
+        self.assertIn("code", advise("Writes Python scripts")["areas"])
         self.assertNotIn("generated_code", [m["id"] for m in advise(areas=["answers"])["methods"]])
 
     def test_what_is_missing_is_stated(self):

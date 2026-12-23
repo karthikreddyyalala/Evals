@@ -55,7 +55,7 @@ class GraderTests(Project, unittest.TestCase):
     def test_only_a_clear_pass_passes(self):
         for text, verdict, reason in (("kind", "pass", None), ("rude", "fail", "AI grader failed"),
                                       ("unsure", "abstain", "AI grader was unsure"), ("prose", None, "could not grade"),
-                                      ("crash", None, "could not grade"), ("exit", None, "could not grade"),
+                                      ("crash", None, "could not grade (RuntimeError)"), ("exit", None, "could not grade"),
                                       ("extra", "pass", None), ("nameless", None, "could not grade")):
             with self.subTest(text):
                 report, trial = self.trial(text)
@@ -161,6 +161,10 @@ class RewordingTests(Project, unittest.TestCase):
                           dict(input="c", variants=["d"], todo="confirm", expect=dict(contains=["sorry"])), judge=None)
         self.assertEqual([row["id"] for row in run_suite(path, only=["c0"])["cases"]], ["c0", "c0~1"])
         self.assertEqual(run_suite(path)["summary"]["unreviewed"], 2)
+        # One wording alone has nothing to be compared with.
+        alone = run_suite(path, only=["c0~1"])
+        self.assertEqual([row["id"] for row in alone["cases"]], ["c0~1"])
+        self.assertNotIn("wording", alone["summary"])
 
     def test_adding_wordings_keeps_the_original_comparable(self):
         case = dict(input="a", expect=dict(contains=["sorry"]))
