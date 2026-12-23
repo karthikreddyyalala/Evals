@@ -241,6 +241,7 @@ class SuiteTests(unittest.TestCase):
         result = run("suite.json", "--json", "--out", "base.json")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertTrue(json.loads(result.stdout)["passed"])
+        self.assertIn("1/1 c0: pass", result.stderr)
         self.assertEqual(run("suite.json", "--baseline", "base.json").returncode, 0)
         self.assertEqual(run("suite.json", "--out", "base.json").returncode, 2)
         self.assertEqual(run("suite.json", "--case", "c0", "--out", "part.json").returncode, 2)

@@ -336,7 +336,7 @@ def _blocked(rows, cases, summary, comparison, limits):
     return reasons
 
 
-def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None):
+def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None, progress=lambda message: None):
     """Run a suite and return its report. report["passed"] is the release decision.
 
     Runs your application and its tools, one case at a time. Use test doubles for real side effects.
@@ -362,6 +362,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None)
                              digest=_digest([case["input"], case.get("expect", {})]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
+            progress(f"{len(rows)}/{len(cases)} {case['id']}: {rows[-1]['status']}")
     summary = _summary(rows, cases, config)
     comparison = _compare(rows, cases, baseline) if baseline is not None else None
     blocked = _blocked(rows, cases, summary, comparison, config["limits"])
@@ -450,7 +451,8 @@ def main(argv=None):
         _require(not (args.case and args.out), "a run of selected cases cannot be saved as a baseline")
         _require(not (args.out and args.out.exists()), f"{args.out} already exists")
         baseline = _load(args.baseline.read_bytes()) if args.baseline else None
-        report = run_suite(args.suite, baseline=baseline, trials=args.trials, only=args.case)
+        report = run_suite(args.suite, baseline=baseline, trials=args.trials, only=args.case,
+                           progress=lambda message: print(message, file=sys.stderr, flush=True))
         if args.out:
             with args.out.open("x", encoding="utf-8") as stream:
                 json.dump(report, stream, indent=2, allow_nan=False)
