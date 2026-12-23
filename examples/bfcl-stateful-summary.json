@@ -1,0 +1,123 @@
+{
+  "archive_date": "2025-12-16",
+  "benchmark": "BFCL v4 multi_turn_base",
+  "method": "Independent direct-dispatch replay using checksum-verified BFCL simulators",
+  "models": {
+    "Qwen_Qwen3-8B-FC": {
+      "accuracy": 0.47,
+      "agreement": 0.965,
+      "archived_accuracy": 0.505,
+      "archived_passed": 101,
+      "disagreement_ids": [
+        "multi_turn_base_107",
+        "multi_turn_base_135",
+        "multi_turn_base_167",
+        "multi_turn_base_17",
+        "multi_turn_base_189",
+        "multi_turn_base_69",
+        "multi_turn_base_74"
+      ],
+      "passed": 94,
+      "reasons": {
+        "empty_turn": 18,
+        "malformed_output": 14,
+        "matched": 94,
+        "response_mismatch": 19,
+        "state_mismatch": 54,
+        "unexpected_call": 1
+      },
+      "scored": 200,
+      "total": 200
+    },
+    "gpt-4.1-mini-2025-04-14-FC": {
+      "accuracy": 0.445,
+      "agreement": 0.99,
+      "archived_accuracy": 0.435,
+      "archived_passed": 87,
+      "disagreement_ids": [
+        "multi_turn_base_5",
+        "multi_turn_base_88"
+      ],
+      "passed": 89,
+      "reasons": {
+        "empty_turn": 8,
+        "matched": 89,
+        "response_mismatch": 24,
+        "state_mismatch": 77,
+        "turn_count": 2
+      },
+      "scored": 200,
+      "total": 200
+    }
+  },
+  "paired": {
+    "improved": [
+      "multi_turn_base_1",
+      "multi_turn_base_109",
+      "multi_turn_base_117",
+      "multi_turn_base_121",
+      "multi_turn_base_125",
+      "multi_turn_base_147",
+      "multi_turn_base_148",
+      "multi_turn_base_15",
+      "multi_turn_base_150",
+      "multi_turn_base_151",
+      "multi_turn_base_159",
+      "multi_turn_base_16",
+      "multi_turn_base_166",
+      "multi_turn_base_170",
+      "multi_turn_base_181",
+      "multi_turn_base_183",
+      "multi_turn_base_19",
+      "multi_turn_base_192",
+      "multi_turn_base_21",
+      "multi_turn_base_23",
+      "multi_turn_base_38",
+      "multi_turn_base_39",
+      "multi_turn_base_42",
+      "multi_turn_base_52",
+      "multi_turn_base_54",
+      "multi_turn_base_55",
+      "multi_turn_base_76",
+      "multi_turn_base_77",
+      "multi_turn_base_78",
+      "multi_turn_base_8",
+      "multi_turn_base_80",
+      "multi_turn_base_89"
+    ],
+    "regressed": [
+      "multi_turn_base_107",
+      "multi_turn_base_110",
+      "multi_turn_base_12",
+      "multi_turn_base_123",
+      "multi_turn_base_128",
+      "multi_turn_base_134",
+      "multi_turn_base_135",
+      "multi_turn_base_155",
+      "multi_turn_base_160",
+      "multi_turn_base_163",
+      "multi_turn_base_165",
+      "multi_turn_base_184",
+      "multi_turn_base_186",
+      "multi_turn_base_189",
+      "multi_turn_base_20",
+      "multi_turn_base_29",
+      "multi_turn_base_3",
+      "multi_turn_base_32",
+      "multi_turn_base_35",
+      "multi_turn_base_40",
+      "multi_turn_base_46",
+      "multi_turn_base_47",
+      "multi_turn_base_48",
+      "multi_turn_base_5",
+      "multi_turn_base_56",
+      "multi_turn_base_84",
+      "multi_turn_base_88"
+    ],
+    "unchanged": 141
+  },
+  "release_gate": {
+    "decision": "block",
+    "policy": "No conversation-level regressions"
+  }
+}

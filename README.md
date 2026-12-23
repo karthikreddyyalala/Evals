@@ -59,6 +59,14 @@ Use `null` for unknown or partial relevance labels and `[]` when a reviewer foun
 
 ## Check the numbers
 
+[Stateful agent replay](docs/bfcl-stateful.md) executes pinned Berkeley BFCL simulators on 400 archived conversations. A candidate improved 32 conversations but regressed 27, so the strict policy blocked it. Independent execution scores and official archived scores are reported separately.
+
+[Live CPU inference](docs/live-qa.md) runs 96 real model completions on a fixed SQuAD sample. A one-shot prompt improved token F1 from 16.86% to 25.21%, but the quality gate still blocked it because of incomplete coverage, low exact match and case-level regressions.
+
+[Public tool-call trace benchmark](docs/bfcl-benchmark.md) replays 2,480 archived GPT-4.1 mini and Qwen3-8B responses from Berkeley BFCL across five categories, with per-case regressions and explicit reference coverage.
+
+[Public benchmark results](docs/public-benchmark.md) cover 300 BEIR SciFact claims and 10,570 Stanford SQuAD development questions. Reproduce both runs offline with pinned downloads, inspect the retrieval dashboards, and score your own answer predictions.
+
 The [reproducible benchmark](docs/benchmark.md) compares Evals with pinned outputs from [NIST’s trec_eval](https://github.com/usnistgov/trec_eval/tree/5a3423cf19024371c2ca8c666ac70d83b4a36b71/test). All **108 values** matched to four decimal places across precision, recall and binary nDCG at nine cutoffs for three topics and their average. That checks the scoring code on this sample. To estimate performance on your users’ questions, collect independent labels on held-out examples.
 
 - [Scoring code](ky_evals/metrics.py) and [metric tests](tests/test_metrics.py)
@@ -68,10 +76,18 @@ The [reproducible benchmark](docs/benchmark.md) compares Evals with pinned outpu
 
 See the [command reference](docs/commands.md) for dataset preparation, adapter examples and judge audits.
 
+## Install and verify
+
+See [deployment and release verification](docs/deployment.md) for installing the package, building a wheel, using the offline non-root CLI container and checking the local Studio. Studio is a loopback-only interface, not a public hosted service.
+
+## License
+
+Evals source code is provided under the [MIT license](LICENSE). Third-party datasets, archived model outputs and model weights remain subject to their upstream terms. The repository does not distribute those downloads.
+
 ## Development
 
 ```sh
 python -m unittest discover -v
 ```
 
-Browser tests use Chrome or Chromium with ChromeDriver and skip when those tools are unavailable. When adding a check, include a failing example, the evidence it needs and a case it cannot catch.
+Browser tests are optional locally and mandatory in the dedicated CI job, which uses a pinned Chrome and ChromeDriver pair. See the [deployment guide](docs/deployment.md) for release verification. When adding a check, include a failing example, the evidence it needs and a case it cannot catch.

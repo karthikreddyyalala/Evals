@@ -1,0 +1,118 @@
+{
+  "Qwen_Qwen3-8B-FC-result.json": {
+    "sha256": "537f138f2102ec82606111bbd7d8b136db9fb1c70f2baac4d9db9777d837b404",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_simple_python_result.json"
+  },
+  "Qwen_Qwen3-8B-FC-score.json": {
+    "sha256": "26961a83165896e519cd9bb6394450ded0cf495919ced2b178c9a9391d98f30a",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_simple_python_score.json"
+  },
+  "gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "sha256": "c31d03201dfe966005f82b9432482878085ff886c66885fadc49780fc978408c",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_simple_python_result.json"
+  },
+  "gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "sha256": "f4dbad848bcc0c77a5ec2ad0251c12dee798794e32a2f766c25652deecf2ee55",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_simple_python_score.json"
+  },
+  "irrelevance-Qwen_Qwen3-8B-FC-result.json": {
+    "sha256": "97dcab6719b15164006fc44fac19155029dcc91c597c1a1c0a2faa631235363b",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_irrelevance_result.json"
+  },
+  "irrelevance-Qwen_Qwen3-8B-FC-score.json": {
+    "sha256": "b630833c9a93e5012a0906002de479324f598629efcd720f7f41b8e6fceb73fb",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_irrelevance_score.json"
+  },
+  "irrelevance-gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "sha256": "a9d40150ebd8c3ee8b78d9a662d7466076816580d349ae0e0688dc5a3ced07d6",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_irrelevance_result.json"
+  },
+  "irrelevance-gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "sha256": "da4beb66947e6c609c3ef52ebf83c0397022abc2d17e35954a24303b065e9d79",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_irrelevance_score.json"
+  },
+  "irrelevance-prompts.json": {
+    "sha256": "2b6ed4c2e992cdcf5f1678a701851f944bef7550ee026ed1ddb89efed5be01a6",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_irrelevance.json"
+  },
+  "multiple-Qwen_Qwen3-8B-FC-result.json": {
+    "sha256": "f79eb8a849175e5d6045a5e8c87379090106ba662f333a8c48fd605f5cc4e386",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_multiple_result.json"
+  },
+  "multiple-Qwen_Qwen3-8B-FC-score.json": {
+    "sha256": "59166b7f6a7c2435aeba76ccdc9aefbaccb2eb9ce21e5cd6de636e61b8977efa",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_multiple_score.json"
+  },
+  "multiple-gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "sha256": "7e070392ca059acebb7659b57b118b67a2cd45af37aa485383017c2e8c305a54",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_multiple_result.json"
+  },
+  "multiple-gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "sha256": "c0ebd75643983502fddc72da38f48c12207862f686dc228bbc509c985f4d83e4",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_multiple_score.json"
+  },
+  "multiple-labels.json": {
+    "sha256": "244e00ce9395df948bcafc7bee64e8f9c87ef70887587d83cae45b13699f3047",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_multiple.json"
+  },
+  "multiple-prompts.json": {
+    "sha256": "aef168155ebd74b7ac2401198b201343bc7d16d7a3d7e0d4e6d8ee82c6969b2a",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multiple.json"
+  },
+  "parallel-Qwen_Qwen3-8B-FC-result.json": {
+    "sha256": "c314e5a9ecde41383262320a7b1d1c5025a3699cc57759cfb4f66864903a2840",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_parallel_result.json"
+  },
+  "parallel-Qwen_Qwen3-8B-FC-score.json": {
+    "sha256": "d29e2da28934315388ecec17abb96c2e252a370be674d140d8e43f8c342fd958",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_parallel_score.json"
+  },
+  "parallel-gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "sha256": "85ef089556c06125550f547ad69d80145713cd1306a477279ce20da7e2c7dd20",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_parallel_result.json"
+  },
+  "parallel-gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "sha256": "3e7c9fb2276fdf6691474910527ccbd0a426dc056d75cd63a1713a4c46f939ff",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_parallel_score.json"
+  },
+  "parallel-labels.json": {
+    "sha256": "8a6aa19c1adddc6a5a2f7e40f9dbf30cc7e95815e7b830c90589ab318229e0f0",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_parallel.json"
+  },
+  "parallel-prompts.json": {
+    "sha256": "19f51a82eff42e5d62541aa500115a056eb78f437c2ba1f10415fd7c8e5dda84",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_parallel.json"
+  },
+  "parallel_multiple-Qwen_Qwen3-8B-FC-result.json": {
+    "sha256": "19e2d46a3c54cd073cb46a6377c8539fa1f2fc632228c08d9ad3b4edce986cfa",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_parallel_multiple_result.json"
+  },
+  "parallel_multiple-Qwen_Qwen3-8B-FC-score.json": {
+    "sha256": "ac4437e78fedcf456c3a478f21e2318959c4a94f7dcae8ca0d84a9b4e1c1849a",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/non_live/BFCL_v4_parallel_multiple_score.json"
+  },
+  "parallel_multiple-gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "sha256": "d480219884087cd4d7f8d70e5a46d02e5bbafd0e3b8ac6edfb548be7136fef31",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_parallel_multiple_result.json"
+  },
+  "parallel_multiple-gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "sha256": "04f87d2f5a355f1e4dee49e00df05a541c79dd54a14d8808fce0d1a00326b3a1",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/non_live/BFCL_v4_parallel_multiple_score.json"
+  },
+  "parallel_multiple-labels.json": {
+    "sha256": "5ebf24f458c1f16300c05505d83d6f0a1b68b79be273a033febd0d4f840507e3",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_parallel_multiple.json"
+  },
+  "parallel_multiple-prompts.json": {
+    "sha256": "8863ea8433239f55c5f016154cf0830853c89f693c6ea270396a2fa121960579",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_parallel_multiple.json"
+  },
+  "v4-possible_answersimple.json": {
+    "sha256": "90cd5bc653690ee8e459b5b3f3fc9458606f7f3fcbf795bb51b7dc581f8c86dc",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_simple_python.json"
+  },
+  "v4-simple.json": {
+    "sha256": "82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json"
+  }
+}

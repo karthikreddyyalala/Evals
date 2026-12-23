@@ -1,0 +1,77 @@
+{
+  "Qwen_Qwen3-8B-FC-result.json": {
+    "git_blob": "cf9919f266bcee3df31d8b6ac841aba3472a30e2",
+    "sha256": "f9b54ce62db5069955faa602aa5dd1238db34c3829cdc2bef7f142e47c9851c5",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/Qwen_Qwen3-8B-FC/multi_turn/BFCL_v4_multi_turn_base_result.json"
+  },
+  "Qwen_Qwen3-8B-FC-score.json": {
+    "git_blob": "c9d29d546910647bce09be4173d48ebe3ebe8760",
+    "sha256": "bdebcff55ea703e917c7bacce883701740afdc259664e586da5504bfad90b47a",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/Qwen_Qwen3-8B-FC/multi_turn/BFCL_v4_multi_turn_base_score.json"
+  },
+  "gpt-4.1-mini-2025-04-14-FC-result.json": {
+    "git_blob": "651b9d9d5682ba46ae423e2567a46df44e23e256",
+    "sha256": "016086bab1105ff2600731e49b1052c37b685345c1858d8019d0878d8b0ef79e",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/result/gpt-4.1-mini-2025-04-14-FC/multi_turn/BFCL_v4_multi_turn_base_result.json"
+  },
+  "gpt-4.1-mini-2025-04-14-FC-score.json": {
+    "git_blob": "15a9c7e876f77a6f1bd155273d17e56b2dd48abd",
+    "sha256": "6aabc6c7e8890dcaafe9032f1bef6ef455ab97b7d3925dfe019716f921b5343d",
+    "url": "https://raw.githubusercontent.com/HuanzhiMao/BFCL-Result/cadd76a8dc62984e7bf15ecaf358f070bae745cc/2025-12-16/score/gpt-4.1-mini-2025-04-14-FC/multi_turn/BFCL_v4_multi_turn_base_score.json"
+  },
+  "labels.json": {
+    "git_blob": "3ee85fcd5e8cccca24e2347e464b58fd1b9f02a1",
+    "sha256": "1fee67823b317571649177dd89d63969feaae4e810cc7448ee55ba797fb7c8fc",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_multi_turn_base.json"
+  },
+  "prompts.json": {
+    "git_blob": "656fbd5e56969373353cd58b880234a6cc4edc99",
+    "sha256": "1a21a995d06fd6f20ba55de7bced30ef953ec35e998f502ec2ecf4d66ef1c43a",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_multi_turn_base.json"
+  },
+  "simulator/gorilla_file_system.py": {
+    "git_blob": "6d269dd5fcf809d514eb531263f1e0e14246993c",
+    "sha256": "84173750930b09aaa31b90547c9bd79ce75714682608b35e78a9c1ea259faf2b",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/gorilla_file_system.py"
+  },
+  "simulator/long_context.py": {
+    "git_blob": "938105bea5a07e46ee15615ab11d1c0988124b5d",
+    "sha256": "5c9a5710115609c779e5b2ccb43f6ad58271ed96f2ea7a797edb0d65c385aa38",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/long_context.py"
+  },
+  "simulator/math_api.py": {
+    "git_blob": "e1b43b3817a3d8cbedc011bb36d4d9253fd6a05a",
+    "sha256": "abde32cc25e71b2ff3acf4d028a3c005b98409c174aba4abddbfe1c018afb9a8",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/math_api.py"
+  },
+  "simulator/message_api.py": {
+    "git_blob": "3fb461dfbf60ecb9b6cc832162c97368d69ec1ae",
+    "sha256": "cf72af1635654147af17df1891a7fb354549e78a61930139f741a31f4be21121",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/message_api.py"
+  },
+  "simulator/posting_api.py": {
+    "git_blob": "ccd7566181bc36889d235c2ad62a064a6e16ba00",
+    "sha256": "32b887aaa37c7167ad9c84ddfa7bbb855c75d3c1edab19ba868aba29acc4cfa1",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/posting_api.py"
+  },
+  "simulator/ticket_api.py": {
+    "git_blob": "6ce72a1cd23a11d814841b46a39d173ccc4e47bb",
+    "sha256": "6a9375aa6425410c07a151aef27f3e44e9ed1023bb5cc5c25f14f4a9b3c99116",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/ticket_api.py"
+  },
+  "simulator/trading_bot.py": {
+    "git_blob": "e745788b15d729194ef39844f5eb1a3a67a4d55a",
+    "sha256": "cc2e3949035b561e9d07418b081561aa07b211672200e2e511aec074bf79fcb2",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/trading_bot.py"
+  },
+  "simulator/travel_booking.py": {
+    "git_blob": "f357ccdabdedc5fed0019392101a7de1f524ef77",
+    "sha256": "e698e22adccf0d6d41b297f2d5e44faebd828cef4752df6a4ffb1570c0c35296",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/travel_booking.py"
+  },
+  "simulator/vehicle_control.py": {
+    "git_blob": "ab7ef900d1a4d0120638b79c95441710eb8f5282",
+    "sha256": "f5f7a2f28968728927a98ae12ec68a32d70781cfb74c2d7b14801772362b12d1",
+    "url": "https://raw.githubusercontent.com/ShishirPatil/gorilla/6ea57973c7a6097fd7c5915698c54c17c5b1b6c8/berkeley-function-call-leaderboard/bfcl_eval/eval_checker/multi_turn_eval/func_source_code/vehicle_control.py"
+  }
+}

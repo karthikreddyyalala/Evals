@@ -37,7 +37,8 @@ offers `OpenAIAdapter` and `from_environment()` for explicitly scoped instances.
 Use a test transport in automated tests, and do not make live requests during CI.
 
 Requests use the fixed official HTTPS endpoint, store=false, strict JSON schemas,
-no automatic redirect or retry, bounded response size, and per-instance request
+no environment HTTP proxy, automatic redirect, or retry, bounded response size,
+validated response framing, and per-instance request
 counting. Probe generation wraps the model response in an object because the
 structured schema requires an object root, then unwraps the items for the existing
 generator. Refusals, missing text, malformed responses and incomplete responses

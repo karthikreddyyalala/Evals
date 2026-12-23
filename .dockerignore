@@ -1,0 +1,7 @@
+**
+!pyproject.toml
+!README.md
+!ky_evals/
+!ky_evals/*.py
+!LICENSE
+!docker-build-requirements.txt

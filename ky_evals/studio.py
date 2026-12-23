@@ -4,6 +4,7 @@ import base64
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from socketserver import TCPServer
 from urllib.parse import parse_qsl
 
 from .conversation_gate import decide
@@ -143,6 +144,9 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(403, "Local access only")
         if self.path not in ("/", "/draft", "/review", "/run", "/providers", "/calibrate", "/comparison") or self.headers.get_content_type() != "application/x-www-form-urlencoded":
             return self._send(400, "Expected a studio form")
+        lengths = self.headers.get_all("Content-Length", [])
+        if len(lengths) > 1 or self.headers.get_all("Transfer-Encoding"):
+            return self._send(400, "Ambiguous request framing")
         try:
             length = int(self.headers.get("Content-Length", "-1"))
             if not 0 <= length <= MAX_BYTES:
@@ -185,8 +189,16 @@ class Handler(BaseHTTPRequestHandler):
         self._send(200, body)
 
 
+class LoopbackHTTPServer(ThreadingHTTPServer):
+    def server_bind(self):
+        # HTTPServer normally calls socket.getfqdn(), which can block on
+        # reverse DNS. This local-only server already knows its address.
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def server(port):
-    return ThreadingHTTPServer(("127.0.0.1", port), Handler)
+    return LoopbackHTTPServer(("127.0.0.1", port), Handler)
 
 
 STYLE = """

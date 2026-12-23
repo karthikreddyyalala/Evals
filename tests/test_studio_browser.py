@@ -1,22 +1,35 @@
-"""Optional end-to-end smoke test using a locally installed Chrome and ChromeDriver."""
+"""Real Chrome smoke tests, optional locally and required in the browser CI job."""
 import json
+import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 from threading import Thread
 import time
 import unittest
 from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 from ky_evals.studio import server
 
 
-@unittest.skipUnless(shutil.which("chromedriver") and
-                     (shutil.which("google-chrome") or shutil.which("chromium")),
-                     "Chrome and ChromeDriver required")
+BROWSER_REQUIRED = os.environ.get("EVALS_BROWSER_REQUIRED") == "1"
+BROWSER_DISABLED = os.environ.get("EVALS_BROWSER_DISABLED") == "1"
+DRIVER = shutil.which(os.environ.get("EVALS_CHROMEDRIVER", "chromedriver"))
+BROWSER = (shutil.which(os.environ["EVALS_CHROME_BINARY"])
+           if "EVALS_CHROME_BINARY" in os.environ else
+           shutil.which("google-chrome") or shutil.which("chromium"))
+
+
+@unittest.skipUnless(BROWSER_REQUIRED or (DRIVER and BROWSER and not BROWSER_DISABLED),
+                     "Browser tests disabled or Chrome and ChromeDriver unavailable")
 class StudioBrowserTest(unittest.TestCase):
     def start(self):
+        self.assertFalse(BROWSER_DISABLED, "Required browser tests cannot be disabled")
+        self.assertTrue(BROWSER and DRIVER,
+                        "Install Chrome/ChromeDriver or set EVALS_CHROME_BINARY and EVALS_CHROMEDRIVER")
         studio = server(0)
         self.addCleanup(studio.server_close)
         Thread(target=studio.serve_forever, daemon=True).start()
@@ -27,7 +40,7 @@ class StudioBrowserTest(unittest.TestCase):
         self.base = f"http://127.0.0.1:{port}"
         profile = tempfile.TemporaryDirectory()
         self.addCleanup(profile.cleanup)
-        driver = subprocess.Popen(["chromedriver", f"--port={port}"], stdout=subprocess.DEVNULL)
+        driver = subprocess.Popen([DRIVER, f"--port={port}"], stdout=subprocess.DEVNULL)
         self.addCleanup(driver.wait, 10)
         self.addCleanup(driver.terminate)
         for _ in range(100):
@@ -36,9 +49,15 @@ class StudioBrowserTest(unittest.TestCase):
                 break
             except OSError:
                 time.sleep(.05)
-        options = {"args": ["--headless=new", "--disable-dev-shm-usage",
+        else:
+            self.fail("ChromeDriver did not start")
+        options = {"binary": BROWSER, "args": ["--headless=new", "--disable-dev-shm-usage",
                             "--disable-background-networking", "--no-first-run",
                             f"--user-data-dir={profile.name}"]}
+        # Opt-in only for isolated test environments that cannot start Chrome's
+        # sandbox. These tests navigate exclusively to the local Studio server.
+        if os.environ.get("EVALS_TEST_CHROME_NO_SANDBOX") == "1":
+            options["args"].append("--no-sandbox")
         session = self.call("/session", {"capabilities": {"alwaysMatch": {
             "browserName": "chrome", "goog:chromeOptions": options}}})
         self.base += "/session/" + session["sessionId"]
@@ -48,8 +67,11 @@ class StudioBrowserTest(unittest.TestCase):
     def call(self, path, payload=None, method=None):
         body = json.dumps(payload).encode() if payload is not None else None
         request = Request(self.base + path, body, {"Content-Type":"application/json"}, method=method)
-        with urlopen(request, timeout=30) as response:
-            return json.load(response)["value"]
+        try:
+            with urlopen(request, timeout=30) as response:
+                return json.load(response)["value"]
+        except HTTPError as exc:
+            raise AssertionError(f"WebDriver {path}: {exc.read(4096).decode('utf-8', 'replace')}") from exc
 
     def js(self, code):
         return self.call("/execute/sync", {"script": code, "args": []})
@@ -200,6 +222,19 @@ class StudioBrowserTest(unittest.TestCase):
 
 
 class StudioOverviewTests(unittest.TestCase):
+    def test_required_browser_never_silently_skips_missing_executables(self):
+        with tempfile.TemporaryDirectory() as directory:
+            env = dict(os.environ, EVALS_BROWSER_REQUIRED="1", EVALS_BROWSER_DISABLED="0",
+                       EVALS_CHROME_BINARY=os.path.join(directory, "missing-browser"),
+                       EVALS_CHROMEDRIVER=os.path.join(directory, "missing-driver"))
+            result = subprocess.run(
+                [sys.executable, "-m", "unittest",
+                 "tests.test_studio_browser.StudioBrowserTest.test_dashboard_mobile_demo", "-v"],
+                env=env, capture_output=True, text=True, timeout=30,
+            )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Install Chrome/ChromeDriver", result.stderr)
+
     def test_dashboard_stays_self_contained_and_matches_demo(self):
         from ky_evals.dashboard_ui import page
         from ky_evals.run_ui import EXAMPLES
