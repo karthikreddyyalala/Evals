@@ -1,6 +1,6 @@
 # Does the planner choose the right evaluation areas?
 
-**Status: protocol only. No human labels have been collected, so there are no results.**
+**Status: 80 cases and all predictions are locked. No human labels have been collected, so there are no results.**
 
 The planner reads a description of an AI application and decides whether to evaluate retrieval, answers, actions or a mix. This study compares those choices with independent human judgments on descriptions the project did not write.
 
@@ -29,6 +29,12 @@ These rules were committed before any held-out description was read.
 **Sample size.** Each paired difference is -1, 0 or 1. When two arms are about equally accurate and differ on a share *d* of cases, the interval extends roughly `1.96 × sqrt(d / n)` either side. With 60 scored cases and *d* = 0.3, that is about 14 percentage points. Smaller differences will probably be inconclusive.
 
 **Changes.** The planner, prompt, cases and predictions are fixed once locked. Any later change needs a new sample. Results are published whichever arm wins.
+
+## Amendment before labeling
+
+The locked run produced 12 unusable generic replies out of 80. Ten were an empty object, `{}`, which may have meant that no area applies. Counting them as wrong could favor the planner. The registered rule remains the primary analysis. We added a `generic_prompt_lenient` arm that reads `{}` as an empty selection, built from the same saved replies, and will report both. This was decided from the reply format alone, before any labels existed.
+
+This departs from the rule that locked predictions do not change, so it is recorded here. Adding the arm changed the predictions digest from `dabbf793fd7be3178dfc894e41ceabeb3a165370fe6002514672291d3efafb3f` to `f9d68fd13492f7c11d1c553c8bc79a226d20b073b08055da8797b0c1b44ede0c`. The replies and the three registered arms were compared and are identical. No model was run again. The first digest was never committed, so readers have to take that comparison on trust.
 
 ## Limits
 

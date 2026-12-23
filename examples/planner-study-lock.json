@@ -1,0 +1,572 @@
+{
+  "cases": [
+    {
+      "case_id": "c000",
+      "commit": "344eb09fa989c19a8cb9e859ea2672de07445594",
+      "path": "README.md",
+      "readme_sha256": "6dd7d7ea405110db3994d4975ce019a4007b7ec63b9c6b86065a71154d56d7c0",
+      "repo": "smixs/iva-agent"
+    },
+    {
+      "case_id": "c001",
+      "commit": "3b05c85d4b822239e90c268a3c73edbd99751bd6",
+      "path": "README.md",
+      "readme_sha256": "8d440e03dad437f6924a1cc78607b2affb98111371289e181c4089b6b3d9bdde",
+      "repo": "TypeTyrantScheme/Gemini-Config-Checker-"
+    },
+    {
+      "case_id": "c002",
+      "commit": "86b522ac578095b5268902f7a6f2d7e30b492de1",
+      "path": "README.md",
+      "readme_sha256": "0fcc67c274188085742f785e38aa60fd98fd55615082a08164df871d1e50578c",
+      "repo": "sansan0/ai-code-context-helper"
+    },
+    {
+      "case_id": "c003",
+      "commit": "70c49c097842775beaec6eaae08fcc234f0c056c",
+      "path": "README.md",
+      "readme_sha256": "7cc3a6a8a10ccd0284623f0d956ab92a67c60f0bc1e2fa255785492bad84d213",
+      "repo": "deepset-ai/haystack-rag-app"
+    },
+    {
+      "case_id": "c004",
+      "commit": "421e24aa4bde9de932ceceafb863c32e3c665c13",
+      "path": "README.md",
+      "readme_sha256": "af8469c3e8ea83b1dafe5891bbefadda064919c27f0c3553e846dbadf57c68da",
+      "repo": "aqm857886159/Nomi"
+    },
+    {
+      "case_id": "c005",
+      "commit": "6a3a814f5b20fdab51609974b2095e213a252c0a",
+      "path": "README.md",
+      "readme_sha256": "03d2ce89c90796483f1f21548929b61a20b351709e043610ab4bd2a3cdbc5d60",
+      "repo": "build-on-aws/agentic-workshop"
+    },
+    {
+      "case_id": "c006",
+      "commit": "8b42c4818ea702de90edd7f2cb22195b6a34dbf0",
+      "path": "README.md",
+      "readme_sha256": "1dfa54011ef020de719b098d69f987b33f2a6c715397eac16be9e2aa91754f65",
+      "repo": "patch-gg/anymove"
+    },
+    {
+      "case_id": "c007",
+      "commit": "b90a38f1938880ff083f52fc5ab44222040b8701",
+      "path": "README.md",
+      "readme_sha256": "3f022e29af8303f15a4537386fc717430cdeec2735a1678df12e1d2327e23350",
+      "repo": "lehoanglong95/rag-all-in-one"
+    },
+    {
+      "case_id": "c008",
+      "commit": "d5545d38db6aaf78efc563269f70177688a4218e",
+      "path": "README.md",
+      "readme_sha256": "9addbe6ce593ec98fa0c9e5bb3dda71643e77a2149235ee4fd1104d2260627de",
+      "repo": "OpenTexture/Paint3D"
+    },
+    {
+      "case_id": "c009",
+      "commit": "d0859a2f9a81c86d2d71dc5c9ad98a2a915cf525",
+      "path": "README.md",
+      "readme_sha256": "380ac6e5e0d82037d9cf7c458efbead5a1dac66be8ade41418d2a234d5a10359",
+      "repo": "FrankChen021/datastoria"
+    },
+    {
+      "case_id": "c010",
+      "commit": "b7e896bb8f46ac3ca03783eafd9ba304a4976ac2",
+      "path": "README.md",
+      "readme_sha256": "c8e8c56806f9af766cd607fc3781d641c3fc2bbf080be85588b47c96fb2bd88b",
+      "repo": "rsalmn/ExtremeRouter"
+    },
+    {
+      "case_id": "c011",
+      "commit": "61787c218dfa3196e0bdbb75844ced6169efa2bb",
+      "path": "README.md",
+      "readme_sha256": "327823a2983b18e4bd373ed060d3c1b7ef0e4bd0f03b68e2143ad3420d7c0812",
+      "repo": "johnqtcg/awesome-skills"
+    },
+    {
+      "case_id": "c012",
+      "commit": "1943b786278a9d1d0c08e06dd4d068f74138c838",
+      "path": "README.md",
+      "readme_sha256": "d7fdd4374a2206ab1d5ff138b9b4dc9f39f008e8f2f17f4a060d8686ea9b36b7",
+      "repo": "openmake/openmake_llm"
+    },
+    {
+      "case_id": "c013",
+      "commit": "eb0cc776de984cf7820cfaa12e837c594d927c49",
+      "path": "README.md",
+      "readme_sha256": "c7e60fafb9672ec8e7e605cafc6f78e841a6ec98abb84961e46aab53403c1e7d",
+      "repo": "kamwoh/partcraft"
+    },
+    {
+      "case_id": "c014",
+      "commit": "b15a2f616f6683d5abf6305a933923d93e2dd845",
+      "path": "README.md",
+      "readme_sha256": "7cbc397a2528b0999d6a44d02b4d3c87fde498afa4eaf05bbd537f17b24463a0",
+      "repo": "shayann07/antigravity-computer-use"
+    },
+    {
+      "case_id": "c015",
+      "commit": "e0d1d67efad53e8f3279e19e80464b37e2e0b66f",
+      "path": "README.md",
+      "readme_sha256": "54c2db513f7a565015d2aab0c7e8789597b6a350e55ce735618a9f8d0ce94d21",
+      "repo": "Shahrayar123/Python-Projects"
+    },
+    {
+      "case_id": "c016",
+      "commit": "c8ba42cab54b3a909636c03d90795d46fc6dc702",
+      "path": "README.md",
+      "readme_sha256": "8f4cdf0c3c8f4fdc9fc8a021999de766d9be3d04e18be6bff4e11ba8d2370484",
+      "repo": "agdinis/ai--manus"
+    },
+    {
+      "case_id": "c017",
+      "commit": "81749796c063a89849f4e1cffe17bd4e567766cb",
+      "path": "README.md",
+      "readme_sha256": "74c046762811f08ff4823609f79c89b0784e13d5d002477c04a6272be1eb8325",
+      "repo": "PanPenek/JarvisAi-temporarly-depreciated"
+    },
+    {
+      "case_id": "c018",
+      "commit": "5c816f31ff65b28de9df3f9e1fcdb30182e80609",
+      "path": "README.md",
+      "readme_sha256": "6db3c865c8f1437e01904f3675379aa823d4aab32f3207699b4027b6d31fbcaf",
+      "repo": "traceloop/hub"
+    },
+    {
+      "case_id": "c019",
+      "commit": "8f80479e67458b1bcc4e119f8869a5d1f0977c0f",
+      "path": "README.md",
+      "readme_sha256": "05084483762873ce0aef6cc6c4950adf9ce860fb0c15c822a99097a7e1086d10",
+      "repo": "eren23/openflipbook"
+    },
+    {
+      "case_id": "c020",
+      "commit": "55c0cb59828fbc3bec744288286a46f5d5750b83",
+      "path": "README.md",
+      "readme_sha256": "61ac0f6f238c51dcaa1740ba73e03ad2e6c7df35c9ed124ee945c7f1e92a5c0d",
+      "repo": "greggh/claude-code.nvim"
+    },
+    {
+      "case_id": "c021",
+      "commit": "7856098e33cf973769d04d272ad3a2b90ebfa000",
+      "path": "README.md",
+      "readme_sha256": "f0a45701096b02d8be60ab1c224eaa3b0a45e2c6df5e12d35f4e1d9dc453f55a",
+      "repo": "viet140612/ai-manus"
+    },
+    {
+      "case_id": "c022",
+      "commit": "9db5f445cc369583883b70950e1fad56c7b1c12e",
+      "path": "README.md",
+      "readme_sha256": "cfbed804ba5cd178357fae48e4c697b28ad57b98ed892044739e84447705eeef",
+      "repo": "ZichengDuan/LiveWorld"
+    },
+    {
+      "case_id": "c023",
+      "commit": "0c76ea73e78ade022b401ad1698de23221e29c38",
+      "path": "README.md",
+      "readme_sha256": "38f06a5d20e3ce193b925dac8060c61b18c123070d4007373a3b7399323ffcca",
+      "repo": "handrew/browserpilot"
+    },
+    {
+      "case_id": "c024",
+      "commit": "e0e8025c806e8f7a7330a8fa80cd93f970cd136f",
+      "path": "README.md",
+      "readme_sha256": "06151bfddfe52b39cc3eec6777f895170f0172361c1a203dbca7c21f55f62b2a",
+      "repo": "AIinMinutes/Data-and-AI-Concepts"
+    },
+    {
+      "case_id": "c025",
+      "commit": "549fde0187e223e9d3c0bd23cf89d69ea38d0b1a",
+      "path": "README.md",
+      "readme_sha256": "2f4cde9e75328275e78b6a62980fefea89b6fd0714bc40bb928fee4c02f11c50",
+      "repo": "Intugle/data-tools"
+    },
+    {
+      "case_id": "c026",
+      "commit": "9c4890a7195896a399339f4b1b0e0c498fdd27cb",
+      "path": "README.md",
+      "readme_sha256": "a7a1dcfe3fab87db6bdcb3053f6852440b62d5ce5d136a7926cd7b0cbf629321",
+      "repo": "lucagioacchini/auto-pen-bench"
+    },
+    {
+      "case_id": "c027",
+      "commit": "9617dd516a5020c28a69c3a0885d76e895479d22",
+      "path": "README.md",
+      "readme_sha256": "3219cfde0164ff1646e836d025955035b598d065af13b2283600fcc4259de2ab",
+      "repo": "raunakpatil/smart-glasses-ai-agent"
+    },
+    {
+      "case_id": "c028",
+      "commit": "4a93bece0b1014e4deda49079faf0f77f485c09b",
+      "path": "README.md",
+      "readme_sha256": "bd078709c79e435ec12982a2c29c9a37a6e5e744687716810808469e00724be0",
+      "repo": "KafClaw/KafClaw"
+    },
+    {
+      "case_id": "c029",
+      "commit": "903b244796322f4d0073a8f62c05f51eac3aed52",
+      "path": "README.md",
+      "readme_sha256": "79dd69affc8e23c67e806ee660c8680569506a610d8644cf645d35137d98938a",
+      "repo": "Shalev-Lifshitz/STEVE-1"
+    },
+    {
+      "case_id": "c030",
+      "commit": "f20c5bb1d9bcc3d32f1dba0f91501f71b3b84050",
+      "path": "README.md",
+      "readme_sha256": "e43293079efa7e6526f396260994699b102ba2f831e9a903d44c1594fa3e7b8d",
+      "repo": "royisme/pikabaka"
+    },
+    {
+      "case_id": "c031",
+      "commit": "ae82b9caba321341423420e30935d5187aad157b",
+      "path": "README.md",
+      "readme_sha256": "014ecdc3796769c4e688afc8732f9fba127cba377385a0a8e442f6be509d5b0c",
+      "repo": "KadenMc/work-buddy"
+    },
+    {
+      "case_id": "c032",
+      "commit": "5aeb0228c4b67a9b7b6fbf8d6e182eee6596bef9",
+      "path": "README.md",
+      "readme_sha256": "8d440e03dad437f6924a1cc78607b2affb98111371289e181c4089b6b3d9bdde",
+      "repo": "weldbladesmithwharf/Gemini-Config-Checker-"
+    },
+    {
+      "case_id": "c033",
+      "commit": "6c41b084a7499d6e3e5ec8bc640441dd5969d994",
+      "path": "README.md",
+      "readme_sha256": "e0b07fed58101bf32fb75a5e9a61e902bc7a82a8e8b4065f4f1ae96a99060f16",
+      "repo": "Thiago-code-lab/aws-certified-ai-practitioner-brasil"
+    },
+    {
+      "case_id": "c034",
+      "commit": "8f85abb5e44de8c1aeb42fb6f9f90bf09fe291fd",
+      "path": "README.md",
+      "readme_sha256": "7f010cf48da1d4e52e95c0791809afe3645e4ee9ada143c35484aecd54cbcebb",
+      "repo": "Yuan-ManX/open-motion"
+    },
+    {
+      "case_id": "c035",
+      "commit": "c6a4026f0a5d8d834b58c2d6067e14f665755040",
+      "path": "README.md",
+      "readme_sha256": "42e76241ef535896b46f87bc6b8e635b85f3fa6bc78bfcc1f82ba04ffe11850a",
+      "repo": "Frost-bit-star/ghost"
+    },
+    {
+      "case_id": "c036",
+      "commit": "65d5233ce59aec6eb501457a105b413ba1ad4922",
+      "path": "README.md",
+      "readme_sha256": "38ef8f4b03c7ebcf798cfdd05192c2cb4d8f21d8a84f1e55cfc1ad891a29cfb5",
+      "repo": "SunneV/OpenRegex"
+    },
+    {
+      "case_id": "c037",
+      "commit": "1c73f539e2a92075516e272935d54ed913025dbc",
+      "path": "README.md",
+      "readme_sha256": "e0d80a1a49b92b02326cd3532f8da8e7748397fb59e9c5b6f98e9cf4ac9bc383",
+      "repo": "lucidsim/lucidsim"
+    },
+    {
+      "case_id": "c038",
+      "commit": "3a1166f89d67c205881a4b182c8090cd39286596",
+      "path": "README.md",
+      "readme_sha256": "86ed94a01ce8e5ce832d3a14b44b968ace6c09dd0a9f040a7ae504459505432a",
+      "repo": "aidyou/chatspeed"
+    },
+    {
+      "case_id": "c039",
+      "commit": "d17d396404515a14b8cc511dba550a107d7a53e2",
+      "path": "README.md",
+      "readme_sha256": "3dd38bba4d2f43be6aa1ae3ed581782b338e81d4b0276e8aa954041d75e8faf0",
+      "repo": "bertrandmbanwi/Jarvis"
+    },
+    {
+      "case_id": "c040",
+      "commit": "6d0cfa6a23a15dc2d59c0e8fae4ad43b0aaaf324",
+      "path": "README.md",
+      "readme_sha256": "82244b05fd193f36ba592defc8ceae0ebf7ed63583efcbd2cd5394aa387a78b9",
+      "repo": "brainless/dwata"
+    },
+    {
+      "case_id": "c041",
+      "commit": "9327c44180467ce1463ecaa20892c0c294da0bb6",
+      "path": "README.md",
+      "readme_sha256": "22f8a8e08d0f53dc03679f0de94de9214f7e256edaabdacc42b3d3c5675def96",
+      "repo": "tyesheh/ai--manus"
+    },
+    {
+      "case_id": "c042",
+      "commit": "e0a9216b49ec2f1df8f9e0cb9101075c7fbfddce",
+      "path": "README.md",
+      "readme_sha256": "204d10220df180cfd5bd17a9dbfd1dfe52d98f99d4436adcd766514b79d5ec72",
+      "repo": "AcgBoss/ai--manus"
+    },
+    {
+      "case_id": "c043",
+      "commit": "26131278e7b46bc2f64f989b25bb816f9e07c528",
+      "path": "README.md",
+      "readme_sha256": "b5d0b3a2e58b479ec692be44c387e6340e59a0ea1435b01bfbe176785787e3b3",
+      "repo": "OpenVGLab/OmniLottie"
+    },
+    {
+      "case_id": "c044",
+      "commit": "32f8b95be1701d74166fb46e410ab60582cfab47",
+      "path": "README.md",
+      "readme_sha256": "444a94bca69db4e0af0807357b482c032b091357fdfdf552325e18e5c8403c3f",
+      "repo": "ammaarreshi/openjourney"
+    },
+    {
+      "case_id": "c045",
+      "commit": "c35e749ea4c584607dca9acb6cd54452a14f599f",
+      "path": "README.md",
+      "readme_sha256": "206e23c3341d988987e23554780d963f70589cb4fac300712925e04bf1c623a8",
+      "repo": "JUNERDD/Atd"
+    },
+    {
+      "case_id": "c046",
+      "commit": "bd04d2873700c9fb36b2b44641455567721a2a58",
+      "path": "README.md",
+      "readme_sha256": "fd581a9dd6189e9cd36049b0246d102b727cb504540cede04c83f5ce72a09f49",
+      "repo": "Health-Yang/MineEcho"
+    },
+    {
+      "case_id": "c047",
+      "commit": "0d4353cc274604236bdaece6734b42fddec6f970",
+      "path": "README.md",
+      "readme_sha256": "c014a3f2f6e5a81c502f1cb143d1b9daf45ebdfd8ee327dac1b2b14d9cccce60",
+      "repo": "teabranch/open-responses-server"
+    },
+    {
+      "case_id": "c048",
+      "commit": "cf97158af1595f5687453bf39010ef4246ae886d",
+      "path": "README.md",
+      "readme_sha256": "cec95351753351c91e41096bb2bb2865e17443c5a5f784aee6cc3a0a255352b2",
+      "repo": "ANG13T/payload-wizard"
+    },
+    {
+      "case_id": "c049",
+      "commit": "4d39aac342812584faf7bdd95f963834fe23b43a",
+      "path": "README.md",
+      "readme_sha256": "354e66163dcec426ed658a42614d8817b5d5c4f9e5d6c2c32cd3caecd135972a",
+      "repo": "alexk-dev/golemcore-bot"
+    },
+    {
+      "case_id": "c050",
+      "commit": "81a33124409e0507356ae431334f543ad2629c9a",
+      "path": "README.md",
+      "readme_sha256": "146be374f0e7c41487e5ba812716efa14275ddac59818f071e4deb3f25a1992f",
+      "repo": "ttobulevicius-cpu/ai--manus"
+    },
+    {
+      "case_id": "c051",
+      "commit": "3342711689b278ee90ac9e91defba9d531c248bc",
+      "path": "README.md",
+      "readme_sha256": "3f176d8991517b30727ffd0aee8c49a4db3d40e135ed05fbca5ea044836b1a37",
+      "repo": "harriik/Jarvis"
+    },
+    {
+      "case_id": "c052",
+      "commit": "506f0e04a29fe5aa45e1ed83d801d1e597861f1e",
+      "path": "README.md",
+      "readme_sha256": "0139d239902284d035875b3c2e3f149ddcd65276201378bf5d4efdf806eeb0cc",
+      "repo": "Edge-AI-HQ/proactive-assistant"
+    },
+    {
+      "case_id": "c053",
+      "commit": "57863c8406f60e66c1f0ea3da2da0870e989c654",
+      "path": "README.md",
+      "readme_sha256": "81eebce004de2dbdac73886cf414da734baad9eec27f4ecbf8ce85536b24dc65",
+      "repo": "spcl/knowledge-graph-of-thoughts"
+    },
+    {
+      "case_id": "c054",
+      "commit": "983fca2a066e1ba9c9f06b2a61ef207ff3c86264",
+      "path": "README.MD",
+      "readme_sha256": "45d5ec1c2eb0c66c2c0ed57ff5c3d557ba39b85fdc7ef809942f2e2c09fd7a94",
+      "repo": "EDAPINENUT/CBGBench"
+    },
+    {
+      "case_id": "c055",
+      "commit": "23700d3c924b194b591b6316bb12738193c8e38c",
+      "path": "README.md",
+      "readme_sha256": "01d59f64fad28c7a0592adbf89c1ba76a2e8685e696aa3f94a32dec81141e6d0",
+      "repo": "markhliu/DGAI"
+    },
+    {
+      "case_id": "c056",
+      "commit": "85893837e1b9435fe0f93ec0d0c69389d21e131c",
+      "path": "README.md",
+      "readme_sha256": "38a15c4e9dfafc1cbd6f75fa1f598629b930f7996c9beaeb92d1ff4c42456621",
+      "repo": "Genesis1231/EVA"
+    },
+    {
+      "case_id": "c057",
+      "commit": "3fa3e016ba9a4a72914a787ef493c0f8a7a38756",
+      "path": "README.md",
+      "readme_sha256": "52475dc19e0897fd6b3f008a0cc99c0d10f19cc826dd402acb8d263b0aa0a23c",
+      "repo": "mazulo/leis-mcp"
+    },
+    {
+      "case_id": "c058",
+      "commit": "b2340f22b32948ed05146003041fdaf7450b07c5",
+      "path": "README.md",
+      "readme_sha256": "dbf9bdb818b836e976497084c3da0c3d1e9771799b5a06ada6aabf1eb91e5a94",
+      "repo": "morethanrealio/brambit"
+    },
+    {
+      "case_id": "c059",
+      "commit": "3effdc2a2465f65b2a6baffd62b1c3963a341498",
+      "path": "README.md",
+      "readme_sha256": "8d8cf147b4ab7708da2f91791df0889f913e8e6c4292d8fbe301c6c1bdf6d0d9",
+      "repo": "mochow13/keen-code"
+    },
+    {
+      "case_id": "c060",
+      "commit": "8a72d0bb7e7d6a6f2da036161ea006bb6fbb189c",
+      "path": "README.md",
+      "readme_sha256": "91da1526524da0e52f063c7f6bd34d4e42cb93c84d98314f97c1d6828bbd4e24",
+      "repo": "jowinjohnchemban/kritapilot"
+    },
+    {
+      "case_id": "c061",
+      "commit": "75bd9c2a56cfa5d59bf748df308a70bd7b250e1f",
+      "path": "README.md",
+      "readme_sha256": "9c11c04fd59862f2872de65bc3619038e57ff3ea07df46cb0e19168393fadb27",
+      "repo": "moltis-org/moltis"
+    },
+    {
+      "case_id": "c062",
+      "commit": "176ab03238dd2e319ee437de02e81d5c0f896aa6",
+      "path": "README.md",
+      "readme_sha256": "85862d07ed9194faf14d46837cd7ba504d73dd1e98b9a76e782d11c3038561c4",
+      "repo": "Edw590/VISOR---A-Voice-Assistant"
+    },
+    {
+      "case_id": "c063",
+      "commit": "75e4654ab3f93b608f8b52243dadfe47629c6984",
+      "path": "README.md",
+      "readme_sha256": "8cee53f40f91cea211e3598d0285949147ad5405468e2e370025c9af3f7acce5",
+      "repo": "Surajkumar5050/zyron-assistant"
+    },
+    {
+      "case_id": "c064",
+      "commit": "b4d0280a344cfffef40e0f2eadc4213ca1b6e306",
+      "path": "README.md",
+      "readme_sha256": "01dc048a5c18582e3f4611bcc5f93860a12b759884e973e5de50ae3799b9e155",
+      "repo": "josancamon19/meta-glasses-gemini"
+    },
+    {
+      "case_id": "c065",
+      "commit": "0cc6303311491a36f84a662304b30acfcf658c51",
+      "path": "README.md",
+      "readme_sha256": "e17e7e55b3ba485b354f147c41d83487b778875a949cc99525f47ffc0ba9a6af",
+      "repo": "ShenSeanChen/waku-agent"
+    },
+    {
+      "case_id": "c066",
+      "commit": "fbc552c6d07d60a5110de95f0ca50c4bd239e496",
+      "path": "README.md",
+      "readme_sha256": "4798de38c8220588330fd66e790d73124bd4137dc8057e0bb548e0b963d20888",
+      "repo": "AspirinCode/papers-for-molecular-design-using-DL"
+    },
+    {
+      "case_id": "c067",
+      "commit": "86afd25844dd590a1e5927ae721f94e1424a42d0",
+      "path": "README.md",
+      "readme_sha256": "3f8e6aab30836578fbf40dd9c4c68e7f41f18f73490d0f42db88771b91b9294b",
+      "repo": "rudrankriyam/Foundation-Models-Framework-Lab"
+    },
+    {
+      "case_id": "c068",
+      "commit": "0b9d27d91be5c0456262c991c5621d64cff36e52",
+      "path": "README.md",
+      "readme_sha256": "fa512c1c479a483d31a86e06bdfc740c6416d8a4492d8ddf4024b394aa21a1f5",
+      "repo": "fredo-jarvis/jarvis-fr"
+    },
+    {
+      "case_id": "c069",
+      "commit": "d830ae07cbc287d0bc08a8d8c6f441e5e7294910",
+      "path": "README.md",
+      "readme_sha256": "a69dc499378b074724a0c28895dd3dbaca122769ecf76bcc65a205bb6336bcb1",
+      "repo": "jigripokri/POHA"
+    },
+    {
+      "case_id": "c070",
+      "commit": "d10ddf8e554f9c52a796cd1bd7bd295cddb7e70e",
+      "path": "README.md",
+      "readme_sha256": "6a5d7d20c974408055aea37b8af96fdda499350a68d79b153300234dfcf30c08",
+      "repo": "mrserzhan/ah-mcp"
+    },
+    {
+      "case_id": "c071",
+      "commit": "88bb49013685b6fa7943399a3395fef02bfd23e3",
+      "path": "README.md",
+      "readme_sha256": "85c22eac8d56b4f971baef42581f8855f1b23a96f3efa4260eeac14a69faf8cf",
+      "repo": "mderk/memento"
+    },
+    {
+      "case_id": "c072",
+      "commit": "efe809024ff89459e2b56f2c9be3899770a4e694",
+      "path": "README.md",
+      "readme_sha256": "ed9ae93d9f58b5f4568901ff750d158cd695d75ed7d596cb7247a0f2a5524777",
+      "repo": "lalabase/lalabase"
+    },
+    {
+      "case_id": "c073",
+      "commit": "4b26a9dbdf9ef8cab00ee9c3934995534bb26911",
+      "path": "README.md",
+      "readme_sha256": "9e7a161b7d50338462d009e7fb1b52769203bd198bd141308c4b3d6f1a0ee42a",
+      "repo": "eosphoros-ai/DB-GPT-Web"
+    },
+    {
+      "case_id": "c074",
+      "commit": "14c892950fd45e987b6b3bdaad47f3a5fa317e59",
+      "path": "README.md",
+      "readme_sha256": "6b4f693afaf8bf99ead90f73610fff6b7f72c8b59b3039a919f1276c776ccb07",
+      "repo": "SixHq/Overture"
+    },
+    {
+      "case_id": "c075",
+      "commit": "cc6db6be23bd833459689d9ecebd34aab62cdce8",
+      "path": "README.md",
+      "readme_sha256": "0451fc259403583b14a167c03514db45ae92a71b9c87eda187d0ed5770d4feff",
+      "repo": "jayamitkatariya/personacli"
+    },
+    {
+      "case_id": "c076",
+      "commit": "08c1ded9afd60a26ae8ab49aff5b4f6c09dd6eec",
+      "path": "README.md",
+      "readme_sha256": "5aaa3d84e587893796f328719a86c25e592a2cd117e9a4b555c2bde764c85da3",
+      "repo": "Fazmin/AILearningGuide"
+    },
+    {
+      "case_id": "c077",
+      "commit": "01b98fdd401c8410e4133a78c3c6f67f96d0bae7",
+      "path": "README.md",
+      "readme_sha256": "f2ae8836925ceec0987b83178e75db09ef59e7b5aaa975cb103290854730bbb1",
+      "repo": "EXXETA/exxperts"
+    },
+    {
+      "case_id": "c078",
+      "commit": "acb1d0872a411f8cd9b4b276c339bd29cb853bcb",
+      "path": "README.md",
+      "readme_sha256": "21b8f386e266aee5177f5873fa2de710aaf67f50a10b4a1b0f7b1ba50653c15f",
+      "repo": "democra-ai/HuggingClaw"
+    },
+    {
+      "case_id": "c079",
+      "commit": "701348426fadd0536de8b72536216a9c0365f25b",
+      "path": "README.md",
+      "readme_sha256": "892f90a6570b9949db0c49d16f24b2a6520abf2aaab332bbae0d2b177daa653b",
+      "repo": "trypromptly/LLMStack"
+    }
+  ],
+  "cases_sha256": "c12d77f06544ccd840070a1e7adf9bdee99f512b136c4443289a5244882bb8ed",
+  "frame": 1842,
+  "generic_model": {
+    "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+    "name": "qwen2.5:7b"
+  },
+  "predictions_sha256": "f9d68fd13492f7c11d1c553c8bc79a226d20b073b08055da8797b0c1b44ede0c",
+  "skipped_without_usable_text": 16
+}

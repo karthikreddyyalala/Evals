@@ -158,7 +158,7 @@ def ollama(prompt):
 
 def predict(cases, complete):
     """Run every arm once. Bad replies stay failed, while a server failure stops the run."""
-    arms = dict(planner={}, always_all={}, generic_prompt={})
+    arms = dict(planner={}, always_all={}, generic_prompt={}, generic_prompt_lenient={})
     replies = {}
     for case_id, text in cases.items():
         plan = design(text)["tasks"]
@@ -168,7 +168,9 @@ def predict(cases, complete):
             replies[case_id] = complete(_prompt(text))
         except (ValueError, KeyError, TypeError):
             replies[case_id] = None
-        arms["generic_prompt"][case_id] = parse_areas(replies[case_id] or "")
+        reply = replies[case_id] or ""
+        arms["generic_prompt"][case_id] = parse_areas(reply)
+        arms["generic_prompt_lenient"][case_id] = [] if reply.strip() == "{}" else parse_areas(reply)
     return dict(arms=arms, replies=replies)
 
 
