@@ -1,5 +1,6 @@
 """A suite may pass only on reviewed cases that were actually run."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -161,6 +162,15 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual((after["comparison"]["improved"], after["comparison"]["regressed"]), (["c1"], ["c0"]))
         self.assertFalse(after["passed"])
 
+    def test_a_quick_edit_is_never_hidden_by_cached_bytecode(self):
+        path = self.suite([dict(input="q", expect=dict(equals="30"))])
+        app = self.root / "app.py"
+        for value, passed in (("45", False), ("30", True)):
+            # Same size and timestamp, which is all Python's cache compares.
+            app.write_text(f"def respond(t): return '{value}'", encoding="utf-8")
+            os.utime(app, (1_700_000_000, 1_700_000_000))
+            self.assertEqual(run_suite(path)["passed"], passed)
+
     def test_changed_and_removed_cases_are_not_compared(self):
         before = run_suite(self.suite([dict(input="a", expect=dict(equals="a")), dict(input="b", expect=dict(equals="b")),
                                        dict(input="c", expect=dict(equals="c"))]))
@@ -212,6 +222,12 @@ class SuiteTests(unittest.TestCase):
     def test_markdown_escapes_application_text(self):
         report = run_suite(self.suite([dict(input="<img src=x>|", expect=dict(equals="z"))]))
         self.assertNotIn("<img", markdown(report))
+
+    def test_terminal_output_is_plain_but_cannot_control_the_terminal(self):
+        report = run_suite(self.suite([dict(input="ok", expect=dict(contains=["snake_case \x1b[2J"]))]))
+        text = markdown(report, plain=True)
+        self.assertIn("snake_case", text)
+        self.assertNotIn("\x1b", text)
 
     def test_command_line_contract(self):
         path = self.suite([dict(input="ok", expect=dict(equals="ok"))])

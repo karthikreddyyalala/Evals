@@ -128,7 +128,8 @@ def _loader(folder):
                     spec = spec_from_file_location(f"_ky_evals_user_{len(files)}_{path.stem}", path)
                     module = module_from_spec(spec)
                     sys.modules[spec.name] = module
-                    spec.loader.exec_module(module)
+                    # Compile the source itself. Cached bytecode can hide an edit made within a second.
+                    exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
                     files[path] = module
                 module = files[path]
             else:
@@ -376,10 +377,13 @@ def _percent(value):
     return "n/a" if value is None else f"{value:.1%}"
 
 
-def markdown(report):
+def markdown(report, plain=False):
+    """Escape application text for Markdown, or keep it readable for a terminal."""
     from .advise import _safe
 
     def cell(text):
+        if plain:
+            return "".join(c for c in " ".join(text.split()) if c.isprintable())
         return _safe(text).replace("|", "\\|")
 
     summary, comparison = report["summary"], report["comparison"]
@@ -455,7 +459,7 @@ def main(argv=None):
                 stream.write(markdown(report))
     except (OSError, ValueError, RecursionError) as error:
         parser.error(str(error))
-    print(json.dumps(report, indent=2, allow_nan=False) if args.json else markdown(report))
+    print(json.dumps(report, indent=2, allow_nan=False) if args.json else markdown(report, plain=True))
     return int(not report["passed"])
 
 
