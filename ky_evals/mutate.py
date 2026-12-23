@@ -14,8 +14,8 @@ from .suite import _failures, _load_suite, _loader, _require
 # Name: what went wrong, and what to check when no tested fix can be offered.
 FAULTS = {
     "blank_reply": ("The reply was blank", "Check something the reply must say."),
-    "wrong_number": ("Every number in the reply was wrong", "Check the number the reply must state."),
-    "extra_digit": ("Every number in the reply gained a leading digit", "Match the whole number, not part of it."),
+    "wrong_number": ("Every number in the reply was wrong", "Match the whole number the reply must state."),
+    "extra_digit": ("Every number in the reply gained a leading digit", "Match the whole number the reply must state."),
     "repeated_action": ("An action ran twice", "Compare the final state or the exact calls."),
     "missing_action": ("An action never ran, but the reply did not change", "Compare the final state or the exact calls."),
     "wrong_value": ("An action used a wrong value", "Compare the final state or the exact calls."),
@@ -114,7 +114,7 @@ def _drafts(fault, case, trials):
     if fault in ("wrong_number", "extra_digit") and "matches" not in expect:
         for text in expect.get("contains", ()):
             if re.search(r"\d", text):
-                yield {"matches": rf"(?i)\b{re.escape(text)}\b"}
+                yield {"matches": r"(?i)\b" + re.escape(text).replace("\\ ", " ") + r"\b"}
         texts = [t["output"] if isinstance(t["output"], str) else "" for t in trials]
         for number in dict.fromkeys(re.findall(_NUMBER, texts[0])):
             yield {"matches": rf"\b{number}\b"}

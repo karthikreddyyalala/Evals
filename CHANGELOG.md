@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0rc3
+
+- `ky-evals mutate` plants faults in a saved report and lists the ones your suite would miss. It suggests checks only after testing them on your recordings.
+- Saved reports include an `input_digest`, so you can add a check and measure it on the same recording.
+
+Existing commands are unchanged, and reports from 0.3.0rc2 still load.
+
 ## 0.3.0rc2
 
 - `ky-evals init` drafts an evaluation suite from your project. `--example` creates a working one with a planted bug.

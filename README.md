@@ -9,7 +9,7 @@ It runs on your machine with Python 3.10 or newer. It has no dependencies and ne
 ## Try it in a minute
 
 ```sh
-pip install git+https://github.com/karthikreddyyalala/Evals@v0.3.0rc2
+pip install git+https://github.com/karthikreddyyalala/Evals@v0.3.0rc3
 ky-evals init --example
 ky-evals test
 ```
@@ -65,10 +65,27 @@ ky-evals test --baseline accepted.json
 ```
 
 ```yaml
-- uses: karthikreddyyalala/Evals@v0.3.0rc2
+- uses: karthikreddyyalala/Evals@v0.3.0rc3
   with:
     suite: evals/suite.json
 ```
+
+**5. Test the tests.** Plant faults in the results you just recorded and see which ones your suite would miss.
+
+```sh
+ky-evals mutate accepted.json
+```
+
+```text
+Your suite caught 24 of 55 planted faults (44%).
+
+| Fault | Caught |
+| --- | --- |
+| The reply was blank | 2 of 12 |
+| An action ran twice | 3 of 3 |
+```
+
+That is our own [refund agent suite](docs/mutate.md): 10 of 12 cases would still pass if the agent said nothing. It takes about a tenth of a second and never runs your application. Each suggested check is tested against your recordings before you see it.
 
 Read the [suite guide](docs/suite.md) for every check, repeated trials, release limits and the full workflow file.
 
@@ -86,6 +103,8 @@ Read the [suite guide](docs/suite.md) for every check, repeated trials, release 
 ## Check the numbers
 
 [A real agent, two prompts](docs/refund-agent.md) ran 130 trials on a local model. The detailed prompt raised the pass rate from 44.6% to 66.2%, but three cases got worse, and in one trial it refunded the same order twice. Evals blocked both versions. The recordings are included, along with what our own checks missed.
+
+[Would your tests notice?](docs/mutate.md) plants 81 faults in those recordings and compares the result with 16 real failing cases. It includes the failures the score cannot see.
 
 [Held-out planner study](docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
 

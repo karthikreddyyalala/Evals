@@ -62,7 +62,8 @@ def verify(wheel):
         suite = work / "evals" / "app.py"
         assert "tried forbidden tool" in run([cli, "test", "--out", "before.json"], 1)
         suite.write_text(suite.read_text(encoding="utf-8").replace("RETURN_DAYS = 45", "RETURN_DAYS = 30"), encoding="utf-8")
-        assert "# Evals: passed" in run([cli, "test", "--baseline", "before.json"])
+        assert "# Evals: passed" in run([cli, "test", "--baseline", "before.json", "--out", "after.json"])
+        assert "caught 15 of 17 planted faults" in run([cli, "mutate", "after.json"])
         run([cli, "init", ROOT / "ky_evals", "--goal", "Answers questions", "--dir", work / "drafts"])
         assert "no reviewed cases" in run([cli, "test", work / "drafts" / "suite.json"], 1)
         fixtures = [ROOT / "examples" / name for name in

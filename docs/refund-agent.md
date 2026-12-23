@@ -41,6 +41,8 @@ We read the recorded replies after scoring and found problems with our own cases
 
 This is why reading real traces comes first in the [knowledge base](knowledge-base.md). A pass only means the reply met the checks someone wrote.
 
+[Would your tests notice?](mutate.md) measures these gaps by planting faults in the same recordings.
+
 ## Method
 
 - Model `qwen2.5:7b` (Q4_K_M, digest `845dbda0ea48`) on Ollama 0.40.13 with its default sampling. Run on December 22, 2026.

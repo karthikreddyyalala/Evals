@@ -91,7 +91,7 @@ class Mutate(unittest.TestCase):
         result = self.probe([("policy", "policy", {"contains": ["30 days"]})])
         found = self.faults(result, "policy")
         self.assertEqual((found["wrong_number"]["status"], found["extra_digit"]["status"]), ("caught", "missed"))
-        self.assertEqual(found["extra_digit"]["fix"], {"matches": r"(?i)\b30\ days\b"})
+        self.assertEqual(found["extra_digit"]["fix"], {"matches": r"(?i)\b30 days\b"})
 
     def test_order_ids_are_not_treated_as_numbers(self):
         status = self.status(self.probe([("refund", "refund", {"contains": ["A-1"]})]), "refund")
@@ -203,6 +203,27 @@ class Mutate(unittest.TestCase):
     def test_summary_shows_the_denominator_and_hides_application_text_from_markdown(self):
         text = markdown(self.probe([("refund", "refund", {"state": PAID})]))
         self.assertIn("caught 3 of 6 planted faults", text)
+
+    def test_published_results_follow_from_the_recordings(self):
+        root = Path(__file__).parent.parent
+        sys.path.insert(0, str(root / "examples/refund_agent"))
+        self.addCleanup(sys.path.remove, str(root / "examples/refund_agent"))
+        from validity import agreement, study
+        guide = (root / "docs/mutate.md").read_text(encoding="utf-8")
+        for name in ("short", "detailed"):
+            report = json.loads((root / f"examples/refund_agent/results/{name}.json").read_text(encoding="utf-8"))
+            result = mutate(report, root / "examples/refund_agent/suite.json")
+            blank = sum(f["fault"] == "blank_reply" and f["status"] == "missed" for c in result["cases"] for f in c["faults"])
+            self.assertIn(f"| {name.title()} | {len(result['cases'])} | {result['caught']} of {result['planted']} | {blank} |", guide)
+        result = study()
+        self.assertIn(f"{result['planted']} planted faults and {result['failures']} real failing cases", guide)
+        pairs = [agreement([r for r in result["suites"] if len(r["dropped"]) == n]) for n in range(1, 5)]
+        self.assertIn(f"agreed on {sum(a for a, _ in pairs)} and disagreed on {sum(b for _, b in pairs)}", guide)
+        full, *_ = result["suites"]
+        for kind in ("excludes", "custom"):
+            weaker = next(r for r in result["suites"] if r["dropped"] == [kind])
+            self.assertEqual(weaker["planted"], full["planted"])
+            self.assertLess(weaker["failures"], full["failures"])
 
 
 if __name__ == "__main__":
