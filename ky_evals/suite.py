@@ -19,6 +19,7 @@ from .conversations import _digest, _load
 from .design import _canonical, actions
 from .metrics import _check_ids, score
 from .playbook import methods
+from . import trace
 from .trace import ToolBlocked, recording
 from .uncertainty import MIN_FAMILIES, bootstrap_intervals
 
@@ -112,7 +113,7 @@ def _load_suite(path, trials):
 
 def _loader(folder):
     """Load file.py:function beside the suite, or package.module:function from the project."""
-    for place in (str(folder), str(Path.cwd())):
+    for place in (str(folder.parent), str(folder), str(Path.cwd())):
         if place not in sys.path:
             sys.path.insert(0, place)
     files = {}
@@ -150,8 +151,30 @@ def _fold(value):
     return " ".join(_text(value).casefold().split())
 
 
-async def _finish(value):
-    return await value
+def _finish(loop, value):
+    """Await on the suite's loop, then cancel what the application left running."""
+    async def wait():
+        return await value
+    try:
+        return loop.run_until_complete(wait())
+    finally:
+        tasks = asyncio.all_tasks(loop)
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            loop.run_until_complete(asyncio.gather(*tasks, return_exceptions=True))
+
+
+def _violations(expect, attempts, reported):
+    """Compare forbidden tools with what was recorded, whatever the application reports."""
+    forbidden, tools = expect.get("forbids_tools", ()), [call["tool"] for call in attempts]
+    if not reported:
+        unseen = [t for t in forbidden if t != "*" and t not in trace._names]
+        if unseen:
+            return [f"cannot check forbidden tool {unseen[0]}: no tool with that name is marked with @traced"]
+        if not trace._names and ("*" in forbidden or expect.get("calls") == []):
+            return ["cannot check tool calls: no tool is marked with @traced"]
+    return [f"tried forbidden tool {t}" for t in dict.fromkeys(tools) if t in forbidden or "*" in forbidden]
 
 
 def _response(value, recorded):
@@ -222,17 +245,18 @@ def _failures(case, result, k, load):
     return found
 
 
-def _trial(app, case, k, load):
+def _trial(app, case, k, load, loop):
     calls, result, error = [], None, None
     start = perf_counter()
     try:
         with recording(case["expect"].get("forbids_tools", ())) as calls:
             reply = app(json.loads(json.dumps(case["input"])))
             if inspect.isawaitable(reply):
-                reply = asyncio.run(_finish(reply))
+                reply = _finish(loop, reply)
         elapsed = perf_counter() - start
         result = _response(reply, calls)
-        failures = _failures(case, result, k, load)
+        found = _violations(case["expect"], calls, isinstance(reply, dict) and "calls" in reply)
+        failures = list(dict.fromkeys(found + _failures(case, result, k, load)))
     except (Exception, SystemExit) as problem:
         # An early sys.exit(0) in the application must not look like success.
         elapsed = perf_counter() - start
@@ -353,16 +377,18 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
         for case in cases:
             if "custom" in case.get("expect", {}):
                 load(case["expect"]["custom"])
-        rows = []
+        rows, loop = [], asyncio.new_event_loop()
         for case in cases:
             ready = bool(case.get("expect")) and "todo" not in case
-            runs = [_trial(app, case, config["k"], load) for _ in range(config["trials"])] if ready else []
+            runs = [_trial(app, case, config["k"], load, loop) for _ in range(config["trials"])] if ready else []
             passes = sum(run["passed"] for run in runs)
             rows.append(dict(id=case["id"], method=case.get("method"), group=case.get("group"),
                              digest=_digest([case["input"], case.get("expect", {})]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
             progress(f"{len(rows)}/{len(cases)} {case['id']}: {rows[-1]['status']}")
+        loop.run_until_complete(loop.shutdown_asyncgens())
+        loop.close()
     summary = _summary(rows, cases, config)
     comparison = _compare(rows, cases, baseline) if baseline is not None else None
     blocked = _blocked(rows, cases, summary, comparison, config["limits"])
@@ -416,7 +442,8 @@ def markdown(report, plain=False):
     if summary["labels"]:
         lines += ["| Label | Precision | Recall | Cases |", "| --- | --- | --- | --- |",
                   *(f"| {cell(name)} | {_percent(row['precision'])} | {_percent(row['recall'])} | {row['cases']} |"
-                    for name, row in summary["labels"].items()), ""]
+                    # A label nobody expected is an application reply, which stays out of the summary.
+                    for name, row in summary["labels"].items() if row["cases"]), ""]
     worse = set(comparison["regressed"]) if comparison else set()
     problems = [row for row in report["cases"] if row["status"] != "pass" or row["id"] in worse]
     if problems:
@@ -450,6 +477,7 @@ def main(argv=None):
     try:
         _require(not (args.case and args.out), "a run of selected cases cannot be saved as a baseline")
         _require(not (args.out and args.out.exists()), f"{args.out} already exists")
+        _require(not args.out or args.out.parent.is_dir(), f"{args.out.parent if args.out else ''} is not a folder")
         baseline = _load(args.baseline.read_bytes()) if args.baseline else None
         report = run_suite(args.suite, baseline=baseline, trials=args.trials, only=args.case,
                            progress=lambda message: print(message, file=sys.stderr, flush=True))

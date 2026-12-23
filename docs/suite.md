@@ -31,13 +31,13 @@ def respond(message):
     return my_agent.run(message)
 ```
 
-`@traced` records each attempt and its arguments, including attempts that fail. It works on normal and async functions and changes nothing outside a run. Put it closest to the function, below your framework's own decorator. When a case forbids a tool, Evals stops the call before the function body runs.
+`@traced` records each attempt and its arguments, including attempts that fail. It works on normal and async functions and changes nothing outside a run. Put it closest to the function, below your framework's own decorator. When a case forbids a tool, Evals stops the call before the function body runs. If no tool with that name is marked, the case fails, because Evals could not have seen the call.
 
 `respond` receives the case's `input`, which can be text or any JSON value such as a list of turns. Return text, or an object with `output` and any of these:
 
 | Field | Use |
 | --- | --- |
-| `sources` | Retrieved document IDs, best first |
+| `sources` | Retrieved document IDs, best first, each listed once. If you retrieve several chunks of one document, keep the first. |
 | `state` | What the application changed, for example the refunds it issued |
 | `cost_usd` | What this case cost |
 | `calls` | Tool calls as `{"tool": ..., "args": ...}`, if you record them yourself |
@@ -91,7 +91,7 @@ ky-evals test --out accepted.json
 ky-evals test --baseline accepted.json
 ```
 
-The report lists each case that improved or got worse, even when the average is unchanged. Changed cases are left out of the comparison and counted. With at least 10 independent groups it adds a 95% interval, treating cases that share a `group` as related.
+The report lists each case that improved or got worse, even when the average is unchanged. Changed cases are left out of the comparison and counted. Changing `k` or the code of a custom check is not detected, so save a new baseline when you do. With at least 10 independent groups it adds a 95% interval, treating cases that share a `group` as related.
 
 With few trials a case can drop by chance. Increase `trials` before deciding a small change is real.
 
@@ -110,11 +110,12 @@ A saved report contains your application's full output. Keep it private if the i
     baseline: evals/accepted.json
 ```
 
-The pull request's summary page shows the result without your application's replies, though failure reasons can quote expected text. `baseline` is optional. Pass model keys through `env`, and do not give secrets to workflows that run code from forks.
+The pull request's summary leaves out your application's replies. It does include failure reasons, so error messages, expected text and sentences from your custom checks can appear there. Anything your application prints goes to the job log. `baseline` is optional. Pass model keys through `env`, and do not give secrets to workflows that run code from forks.
 
 ## Limits
 
 - It runs one case at a time in one process. Tools in another process, such as an MCP server, are not seen by `@traced`. Return `calls` yourself.
+- `@traced` is for Python. To test an application in another language, call it from `respond` and return its `calls`.
 - Only marked tools can be recorded or stopped.
 - Text checks miss correct paraphrases. Use `custom`, or a [calibrated judge](semantic.md) for observation.
 - Latency is measured on the machine running the suite, one request at a time.

@@ -7,7 +7,6 @@ A support agent on a local model answers customers, looks up orders and issues r
 | Trials passed | 29 of 65 | 43 of 65 |
 | Pass rate | 44.6% | 66.2% |
 | Estimated chance of passing five times in a row | 38.5% | 38.5% |
-| Median latency | 2.9 s | 5.5 s |
 
 **The average rose by 21.5 points, and the new version should still not ship.** 7 cases improved and 3 got worse. The 95% interval for the change is -9.2 to +50.8 points, so 13 cases cannot settle whether it is better overall.
 
@@ -46,6 +45,8 @@ This is why reading real traces comes first in the [knowledge base](knowledge-ba
 
 - Model `qwen2.5:7b` (Q4_K_M, digest `845dbda0ea48`) on Ollama 0.40.13 with its default sampling. Run on December 22, 2026.
 - Cases, expected results and both prompts were committed before the first run, in `9cf99da`. Neither prompt was tuned afterwards. Each version ran once.
+- We edited Evals between the two runs, for progress output, loading code and the version number. A test re-scores both recordings with the current checks and gets the same verdicts.
+- The recordings include latency, but the machine was busy with other work, so do not compare it.
 - Orders, customers and refunds are fictional. No request left the machine.
 - The interval treats the 13 cases as independent. Several share an order, so it may be too narrow.
 - The person who wrote the agent also wrote the cases. This is a worked example, not a benchmark of the model or evidence about other agents.

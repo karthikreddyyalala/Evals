@@ -12,6 +12,8 @@ class ToolBlocked(RuntimeError):
 # ponytail: one recording per process. It is a plain global, not a context variable, because
 # frameworks run tools in worker threads that would not inherit the context.
 _active = None
+# Every marked tool, so a check on a tool nobody marked can be refused.
+_names = set()
 
 
 @contextmanager
@@ -49,6 +51,7 @@ def traced(function=None, *, name=None):
     if function is None:
         return lambda target: traced(target, name=name)
     signature, tool = inspect.signature(function), name or function.__name__
+    _names.add(tool)
 
     def attempt(args, kwargs):
         if _active is None:

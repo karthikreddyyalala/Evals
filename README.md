@@ -39,7 +39,7 @@ ky-evals init --goal "Answers customer questions and issues refunds"
 
 `evals/plan.md` lists what to test, the evidence each check needs, what it cannot show and the research behind it. The [knowledge base](docs/knowledge-base.md) has 31 methods and 37 sources.
 
-**2. Connect your application.** Works with any framework, because you only wrap your own functions.
+**2. Connect your application.** You wrap your own Python functions, so it does not depend on a framework. For an application in another language, call it from `respond` and return the tool calls it made.
 
 ```python
 from ky_evals import traced

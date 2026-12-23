@@ -7,6 +7,7 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import unittest.mock
 
 from ky_evals import run_suite
 from ky_evals.suite import markdown
@@ -102,6 +103,55 @@ class SuiteTests(unittest.TestCase):
         report = run_suite(path)
         self.assertEqual(report["cases"][0]["trials"][0]["failures"], ["tried forbidden tool refund"])
         self.assertEqual(report["summary"]["errors"], 0)
+
+    def app(self, source, *cases, **changes):
+        path = self.suite(list(cases), **changes)
+        (self.root / "app.py").write_text(textwrap.dedent(source), encoding="utf-8")
+        return run_suite(path)
+
+    def test_a_forbidden_tool_nobody_traced_cannot_pass(self):
+        source = "def respond(t): return 'done'"
+        for expect in (dict(forbids_tools=["never_marked_tool"]), dict(forbids_tools=["never_marked_tool"], contains=["done"])):
+            report = self.app(source, dict(input="A", expect=expect))
+            self.assertFalse(report["passed"])
+            self.assertIn("never_marked_tool", report["cases"][0]["trials"][0]["failures"][0])
+            self.assertIn("@traced", report["cases"][0]["trials"][0]["failures"][0])
+        # An application may record its own calls, for example from another process.
+        self.assertTrue(self.app("def respond(t): return dict(output='done', calls=[])", dict(input="A", expect=expect))["passed"])
+
+    def test_no_calls_cannot_pass_when_nothing_is_traced(self):
+        with unittest.mock.patch("ky_evals.trace._names", set()):
+            for expect in (dict(calls=[]), dict(forbids_tools=["*"])):
+                self.assertFalse(self.app("def respond(t): return 'done'", dict(input="A", expect=expect))["passed"])
+
+    def test_reported_calls_cannot_erase_a_recorded_attempt(self):
+        report = self.app("""
+            from ky_evals import traced
+            @traced
+            def wipe(): pass
+            def respond(t):
+                try: wipe()
+                except Exception: pass
+                return dict(output="done", calls=[])
+        """, dict(input="A", expect=dict(forbids_tools=["wipe"])))
+        self.assertEqual(report["cases"][0]["trials"][0]["failures"], ["tried forbidden tool wipe"])
+
+    def test_async_clients_survive_between_cases_and_leftover_tasks_do_not(self):
+        report = self.app("""
+            import asyncio
+            loops, tasks = set(), []
+            async def respond(t):
+                loops.add(id(asyncio.get_running_loop()))
+                stale = sum(not task.done() for task in tasks)
+                tasks.append(asyncio.ensure_future(asyncio.sleep(60)))
+                return f"{len(loops)} loop, {stale} stale"
+        """, *[dict(input=t, expect=dict(equals="1 loop, 0 stale")) for t in "abc"])
+        self.assertTrue(report["passed"], report["cases"])
+
+    def test_summary_does_not_publish_unexpected_replies_as_labels(self):
+        report = self.app("def respond(t): return 'private reply'", dict(input="A", expect=dict(label="spam")))
+        self.assertNotIn("private reply", markdown(report))
+        self.assertIn("spam", markdown(report))
 
     def test_unreviewed_cases_do_not_run_and_block(self):
         for case in (dict(input="crash"), dict(input="ok", expect={}),
@@ -247,6 +297,15 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual(run("suite.json", "--case", "c0", "--out", "part.json").returncode, 2)
         self.assertEqual(run("suite.json", "--case", "missing").returncode, 2)
         self.assertEqual(run("missing.json").returncode, 2)
+        result = run("suite.json", "--out", "no/such/folder/report.json")
+        self.assertEqual((result.returncode, "c0" in result.stderr), (2, False), "must fail before running the application")
+        nested = self.root / "evals"
+        nested.mkdir()
+        for name in ("suite.json", "cases.jsonl"):
+            (nested / name).write_bytes((self.root / name).read_bytes())
+        outside = subprocess.run([sys.executable, "-I", "-c", script, "test", str(nested / "suite.json")], cwd=ROOT.parent,
+                                 capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(outside.returncode, 0, outside.stderr)
         (self.root / "shop.py").write_text("def respond(t): print('noise'); return 'no'", encoding="utf-8")
         result = run("suite.json", "--baseline", "base.json", "--markdown", "summary.md", "--json")
         self.assertEqual(result.returncode, 1, result.stderr)
