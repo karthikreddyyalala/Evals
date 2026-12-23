@@ -85,7 +85,7 @@ Read the [suite guide](docs/suite.md) for every check, repeated trials, release 
 
 ## Check the numbers
 
-AGENT_RESULT
+[A real agent, two prompts](docs/refund-agent.md) ran 130 trials on a local model. The detailed prompt raised the pass rate from 44.6% to 66.2%, but three cases got worse, and in one trial it refunded the same order twice. Evals blocked both versions. The recordings are included, along with what our own checks missed.
 
 [Held-out planner study](docs/planner-study.md) sets out how we will test the planner against a generic prompt using independent human labels. It has no results yet.
 
