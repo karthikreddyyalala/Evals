@@ -1,5 +1,7 @@
 # Evals command reference
 
+Start with [testing your application](suite.md) for `init` and `test`. This page covers the file-based workflows underneath.
+
 Run these examples from the repository root.
 
 ## Compare retrieval systems
@@ -53,7 +55,7 @@ For the first baseline row A is the single relevant hit. Precision is 1/3 becaus
 
 Write a small failing test, run it, implement the behavior and rerun the suite before refactoring. Keep changes to metric definitions versioned. For a new evaluator, document the formula, evidence required, reference examples, failure modes and limits. See [Stanford IR chapter 8](https://nlp.stanford.edu/IR-book/pdf/irbookonlinereading.pdf#page=192) for retrieval foundations.
 
-This preview does not test generated answers, connect to a live application, certify deployment readiness or infer requirements from prose.
+The retrieval workflow on this page reads ranked results only. It does not certify deployment readiness.
 
 ## Select checks from evidence
 

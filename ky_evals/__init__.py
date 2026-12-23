@@ -1,3 +1,14 @@
-"""Evaluation of retrieval, model responses, and agent recordings."""
+"""Plan, run and gate evaluations of AI applications."""
 
-__version__ = "0.3.0rc1"
+from .trace import ToolBlocked, traced
+
+__version__ = "0.3.0rc2"
+__all__ = ["ToolBlocked", "run_suite", "traced"]
+
+
+def __getattr__(name):
+    # Tools import this package in production, so load the runner only when it is used.
+    if name == "run_suite":
+        from .suite import run_suite
+        return run_suite
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

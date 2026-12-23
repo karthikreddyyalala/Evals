@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ky-retrieval-evals"
 dynamic = ["version"]
-description = "Evaluate retrieval, model responses, and agent recordings"
+description = "Find out what to test in an AI application, run it and block regressions"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -23,6 +23,9 @@ ky-evals-advise = "ky_evals.advise:main"
 
 [tool.setuptools]
 packages = ["ky_evals"]
+
+[tool.setuptools.package-data]
+ky_evals = ["example/*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "ky_evals.__version__"}
