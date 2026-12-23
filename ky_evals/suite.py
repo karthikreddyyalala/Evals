@@ -47,8 +47,10 @@ def _check_expect(expect, where):
         if key in _LISTS:
             _check_ids(value, f"{where}: {key}")
             _require(value, f"{where}: {key} must not be empty")
+            _require(key not in ("contains", "excludes") or all(map(_fold, value)), f"{where}: {key} needs visible text")
         elif key in _TEXTS:
             _require(isinstance(value, str) and value.strip(), f"{where}: {key} must be text")
+            _require(key != "label" or _fold(value), f"{where}: label needs visible text")
         elif key == "calls":
             try:
                 actions(value, [], {}, {})
@@ -181,6 +183,18 @@ def _strings(value):
             yield from _strings(list(value.values()))
 
 
+def _decoded(text):
+    """Yield text with JSON escapes decoded, once for each level of nesting. Each pass is shorter, so this ends."""
+    names = dict(n="\n", r="\r", t="\t", b=" ", f=" ")
+    while "\\" in text:
+        shorter = re.sub(r"\\(?:u([0-9a-fA-F]{4})|(.))", lambda m: chr(int(m[1], 16)) if m[1] else names.get(m[2], m[2]), text, flags=re.S)
+        if shorter == text:
+            return
+        # Join characters that JSON wrote as two halves.
+        text = shorter.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+        yield text
+
+
 def _plain(value):
     """Write 40.0 as 40, because JSON does not tell them apart."""
     if isinstance(value, dict):
@@ -245,6 +259,8 @@ def _failures(case, result, k, load):
         except (ValueError, RecursionError):
             pass
     readable = [folded, *map(_fold, _strings(data))]
+    # JSON inside a sentence, a code fence or another field. A guess, so only excludes uses it.
+    hidden = [*readable, *map(_fold, _decoded(_text(output)))] if "excludes" in expect else []
     tools = [call["tool"] for call in result["calls"]]
     found = []
 
@@ -260,7 +276,7 @@ def _failures(case, result, k, load):
     for item in expect.get("contains", ()):
         check(any(_fold(item) in text for text in readable), f"missing text {item!r}")
     for item in expect.get("excludes", ()):
-        check(not any(_fold(item) in text for text in readable), f"contains excluded text {item!r}")
+        check(not any(_fold(item) in text for text in hidden), f"contains excluded text {item!r}")
     if "matches" in expect:
         check(re.search(expect["matches"], _text(output)), f"does not match {expect['matches']!r}")
     if "label" in expect:
@@ -311,7 +327,7 @@ def _trial(app, case, k, load, loop, judge=None):
         # An early sys.exit(0) in the application must not look like success.
         elapsed = perf_counter() - start
         failures = _violations(case["expect"], calls, True)
-        if not isinstance(problem, ToolBlocked):
+        if not failures or not isinstance(problem, ToolBlocked):
             # Otherwise the application did not crash by itself. Evals stopped it.
             error = f"{type(problem).__name__}: {problem}"[:300]
             failures.append(error)

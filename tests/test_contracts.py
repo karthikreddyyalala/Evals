@@ -175,7 +175,7 @@ class Contracts(unittest.TestCase):
 
     def command(self, module, *args):
         """Run a command in this process and return (exit code, standard output, standard error)."""
-        out, err = io.TextIOWrapper(io.BytesIO(), encoding="ascii"), io.StringIO()
+        out, err = io.TextIOWrapper(io.BytesIO(), encoding="ascii", newline="\n"), io.StringIO()
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             try:
                 code = module.main([str(arg) for arg in args])

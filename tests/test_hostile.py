@@ -48,6 +48,28 @@ class Hostile(unittest.TestCase):
                 self.assertEqual(self.reply({"output": reply}, {"excludes": [secret]}), "fail")
                 self.assertEqual(self.reply({"output": reply}, {"contains": [secret]}), "pass")
 
+    def test_excluded_text_is_found_in_json_that_is_not_the_whole_reply(self):
+        secret = 'password "hunter2"'
+        body = json.dumps({"note": secret})
+        for reply in (f"```json\n{body}\n```", f"Here you go: {body}", {"log": body}, {"log": json.dumps({"log": body})},
+                      '{"note": "x", "note": "password \\"hunter2\\""}', '{"note": "password \\u0022hunter2\\u0022"}, and'):
+            with self.subTest(reply=reply):
+                self.assertEqual(self.reply({"output": reply}, {"excludes": [secret]}), "fail")
+        self.assertEqual(self.reply({"output": 'Say \\ud83d\\ude00 now'}, {"excludes": ["\U0001f600"]}), "fail")
+        # Decoding is a guess, so it may block a release but never help one pass.
+        self.assertEqual(self.reply({"output": f"Here you go: {body}"}, {"contains": [secret]}), "fail")
+
+    def test_text_that_is_only_invisible_characters_is_refused(self):
+        for expect in ({"contains": ["\u200b"]}, {"excludes": ["\u00ad"]}, {"label": "\u200b"}):
+            with self.assertRaisesRegex(ValueError, "visible"):
+                self.reply("anything", expect)
+
+    def test_a_stored_block_from_an_earlier_trial_is_never_a_pass(self):
+        path = self.suite("kept = []\ndef respond(text):\n    if kept: raise kept[0]\n    try: pay()\n"
+                          "    except Exception as e:\n        kept.append(e)\n        raise", {"forbids_tools": ["pay"]}, trials=2)
+        row = run_suite(path)["cases"][0]
+        self.assertEqual((row["passes"], row["trials"][1]["failures"]), (0, ["ToolBlocked: pay failed: permission denied"]))
+
     def test_text_is_not_joined_across_separate_fields(self):
         self.assertEqual(self.reply({"output": {"a": "30", "b": "days"}}, {"contains": ["30 days"]}), "fail")
 
