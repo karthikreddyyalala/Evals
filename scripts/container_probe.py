@@ -28,7 +28,7 @@ def runtime_facts():
         permitted_caps=int(status["CapPrm"].strip(), 16),
         bounding_caps=int(status["CapBnd"].strip(), 16),
         module_installed=installed,
-        version=importlib.metadata.version("ky-retrieval-evals"),
+        version=importlib.metadata.version("ky-evals"),
     )
 
 

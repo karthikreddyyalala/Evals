@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0rc5
+
+- Install with `pip install ky-evals`. The package was called `ky-retrieval-evals`, so run `pip uninstall ky-retrieval-evals` first if you installed an earlier version.
+
+Commands, `import ky_evals` and report formats are unchanged.
+
 ## 0.3.0rc4
 
 - `expect.judge` sends yes or no criteria to an AI grader you connect. Only a clear pass passes.

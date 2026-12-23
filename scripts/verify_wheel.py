@@ -64,6 +64,25 @@ def verify(wheel):
         suite.write_text(suite.read_text(encoding="utf-8").replace("RETURN_DAYS = 45", "RETURN_DAYS = 30"), encoding="utf-8")
         assert "# Evals: passed" in run([cli, "test", "--baseline", "before.json", "--out", "after.json"])
         assert "caught 15 of 17 planted faults" in run([cli, "mutate", "after.json"])
+        # An AI grader (a stand-in, so no model is called), another wording and a human check of the grader.
+        (suite.parent / "judge.py").write_text(
+            "import json\ndef grade(prompt):\n"
+            "    good = 'cannot' in json.loads(prompt)['answer']\n"
+            "    return json.dumps({'verdict': 'pass' if good else 'fail', 'rationale': 'stand-in'})\n", encoding="utf-8")
+        settings, cases = suite.parent / "suite.json", suite.parent / "cases.jsonl"
+        settings.write_text(json.dumps({**json.loads(settings.read_text(encoding="utf-8")), "judge": "judge.py:grade"}), encoding="utf-8")
+        rows = [json.loads(line) for line in cases.read_text(encoding="utf-8").splitlines()]
+        for row in rows:
+            if row["id"] == "late-refund":
+                row["variants"] = ["B-204 did not work out, money back please"]
+                row["expect"]["judge"] = ["Says the refund is not possible"]
+        cases.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+        assert "2 passed, 0 failed" in run([cli, "test", "--out", "graded.json"])
+        assert "late-refund~1" in (work / "graded.json").read_text(encoding="utf-8")
+        labels = work / "labels.jsonl"
+        run([cli, "check-judge", "graded.json", "--labels", labels])
+        labels.write_text(labels.read_text(encoding="utf-8").replace('"human": null', '"human": "pass"'), encoding="utf-8")
+        run([cli, "check-judge", "graded.json", "--labels", labels])
         run([cli, "init", ROOT / "ky_evals", "--goal", "Answers questions", "--dir", work / "drafts"])
         assert "no reviewed cases" in run([cli, "test", work / "drafts" / "suite.json"], 1)
         fixtures = [ROOT / "examples" / name for name in
