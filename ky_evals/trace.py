@@ -57,7 +57,7 @@ def traced(function=None, *, name=None):
         # Copy the arguments first, since the tool may change them.
         calls.append(dict(tool=tool, args=_arguments(signature, args, kwargs)))
         if tool in forbidden or "*" in forbidden:
-            raise ToolBlocked(f"{tool} is not allowed in this evaluation case")
+            raise ToolBlocked(f"{tool} failed: permission denied")
 
     if inspect.iscoroutinefunction(function):
         @wraps(function)

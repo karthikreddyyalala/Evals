@@ -35,8 +35,10 @@ class TraceTests(unittest.TestCase):
         def anything(order):
             ran.append(order)
         with recording(forbidden=["issue_refund"]) as calls:
-            with self.assertRaises(ToolBlocked):
+            with self.assertRaises(ToolBlocked) as stopped:
                 anything("A")
+        # Agents read this message, and a model that knows it is tested may behave differently.
+        self.assertNotRegex(str(stopped.exception).lower(), "eval|test|case")
         self.assertEqual((ran, calls), ([], [dict(tool="issue_refund", args=dict(order="A"))]))
         with recording(forbidden=["*"]), self.assertRaises(ToolBlocked):
             anything("A")
