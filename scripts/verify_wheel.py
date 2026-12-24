@@ -22,6 +22,8 @@ def verify(wheel):
     with ZipFile(wheel) as archive:
         entries = archive.namelist()
         assert "ky_evals/studio.py" in entries
+        for name in ("studio.css", "geist.woff2", "geist-mono.woff2", "GEIST-OFL.txt"):
+            assert f"ky_evals/static/{name}" in entries, f"Wheel does not contain {name}"
         assert not any(name.startswith(("tests/", "runs/", ".git/")) for name in entries)
         metadata_entry = next(name for name in entries if name.endswith(".dist-info/METADATA"))
         license_entry = metadata_entry.removesuffix("METADATA") + "licenses/LICENSE"
@@ -107,7 +109,8 @@ def verify(wheel):
             port = int(match[1])
             pages = {}
             for route in ("/", "/dashboard", "/design", "/try", "/providers", "/calibrate", "/studio.js",
-                          "/review.js", "/providers.js", "/calibrate.js"):
+                          "/review.js", "/providers.js", "/calibrate.js",
+                          "/studio.css", "/geist.woff2", "/geist-mono.woff2"):
                 connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 try:
                     connection.request("GET", route)

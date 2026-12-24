@@ -115,6 +115,9 @@ class ReleaseHttpTests(unittest.TestCase):
                 self.assertEqual(status, 200)
                 self.assertEqual(headers["Content-Type"], "text/javascript")
                 self.assertTrue(body.strip())
+        status, headers, body = self.request("/studio.css")
+        self.assertEqual((status, headers["Content-Type"]), (200, "text/css; charset=utf-8"))
+        self.assertTrue(body.strip())
         self.assertEqual(self.request("/nonexistent")[0], 404)
 
     def test_concurrent_requests_are_isolated(self):

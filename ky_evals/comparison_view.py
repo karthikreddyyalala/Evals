@@ -3,6 +3,7 @@ from html import escape
 from math import isfinite
 import re
 
+from . import shell
 from .providers import validate
 
 
@@ -50,28 +51,33 @@ def render(data):
         models = _check(data)
     except (TypeError, IndexError, KeyError, ValueError, OverflowError):
         raise ValueError("Choose a complete comparison.json from one provider run.") from None
-    headers = "".join(f'<th scope="col">{escape(m["provider"])}<br>{escape(m["model"])}</th>'
+    headers = "".join(f'<th scope="col"><small>{escape(m["provider"])}</small>{escape(m["model"])}'
+                      f'<meter aria-label="Answers that match" max="{m["total"]}" value="{m["passed"]}"></meter></th>'
                       for m in models)
     rows = []
 
-    def line(title, values, css=""):
-        cells = "".join(f"<td>{escape(str(v))}</td>" for v in values)
-        rows.append(f'<tr class="{css}"><th scope="row">{escape(title)}</th>{cells}</tr>')
+    def line(title, cells, css="", note=""):
+        cells = "".join(f"<td>{cell}</td>" for cell in cells)
+        rows.append(f'<tr class="{css}"><th scope="row">{escape(title)}{note}</th>{cells}</tr>')
 
-    line("Exact matches", [f'{m["passed"]} / {m["total"]}' for m in models])
-    line("P95 latency", [f'{m["p95_ms"]} ms' for m in models])
+    line("Right answers", [f'<strong>{m["passed"]} / {m["total"]}</strong>' for m in models])
+    line("Reply time", [f'{escape(str(m["p95_ms"]))} ms' for m in models],
+         note="<small>P95 latency: 95% were this fast</small>")
     for key in ("input_tokens", "output_tokens"):
         line(key.replace("_", " ").capitalize(),
              [m[key] if m[key] is not None else "Unavailable" for m in models])
     count = 0
-    for cases in zip(*(m["results"] for m in models)):
-        values = ["Mismatch" if c["issues"] else "Match" for c in cases]
+    for index, cases in enumerate(zip(*(m["results"] for m in models)), 1):
+        values = ["bad" if c["issues"] else "ok" for c in cases]
         differs = len(set(values)) > 1
         count += differs
-        line(cases[0]["id"], values, "different" if differs else "same")
+        line(f"Case {index}", [f'<span class="{v}">{shell.icon(v)}{"Mismatch" if v == "bad" else "Match"}</span>'
+                              for v in values], "different" if differs else "same",
+             ("<small>Models disagree</small>" if differs else "")
+             + f'<small><code>{escape(cases[0]["id"])}</code></small>')
     label = f"{count} disagreement" + ("" if count == 1 else "s")
-    return f"""<h2>{label}</h2>
-    <p>Highlighted cases have different exact-match outcomes across models.</p>
-    <div class="comparison" tabindex="0" role="region" aria-label="Model comparison">
-    <table><caption>Model results by case</caption><thead><tr><th scope="col">Measure or case</th>
-    {headers}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""
+    return f"""<h3>{label}</h3>
+<p>A match means the answer was exactly what you wrote. Marked rows are the cases where one model was right and another was not.</p>
+<div class="comparison" tabindex="0" role="region" aria-label="Model comparison">
+<table><caption class="vh">Model results by case</caption><thead><tr><th scope="col">Measure or case</th>
+{headers}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"""

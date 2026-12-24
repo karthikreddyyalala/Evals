@@ -90,9 +90,9 @@ charges. The scripted demo stays local.
 
 ## Compare labels in Studio
 
-Run `python -m ky_evals.studio` and open **Calibrate judge**. Select a completed
-semantic report and export blank labels. Share only the template and original
+Run `python -m ky_evals.studio` and open **Check grader**. Select a completed
+semantic report and choose **Get a blank sheet**. Share only the template and original
 examples with your reviewer. After independent review, select the completed
-labels alongside the same report. Compare coverage, agreement and missed
+labels alongside the same report and choose **Compare the marks**. Compare coverage, agreement and missed
 failures, then download the calibration JSON. Processing stays on the local
 Studio server. Changing either file clears the previous results.

@@ -32,8 +32,8 @@ Use the actual built filename if the version changes. The verification script
 installs that wheel without an index or dependencies in a temporary virtual
 environment outside the checkout. It checks the CLI's normal, regression,
 and invalid-input exit codes, verifies package dependencies and MIT license metadata, starts the
-installed Studio on a random loopback port, visits six pages and four
-JavaScript routes, and checks the clean-run policy. The JSON result records
+installed Studio on a random loopback port, visits six pages, four
+JavaScript routes, the stylesheet and two bundled fonts, and checks the clean-run policy. The JSON result records
 the wheel hash, size and observed results.
 
 The HTTP integration tests also exercise 36 concurrent submissions with six

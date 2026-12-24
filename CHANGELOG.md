@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Studio has a new interface. Every page shares one menu. A release result shows passed or blocked first, then why, and marks the conversation turn that caused it.
+- Labels use plain words: Generate scenarios is now Draft my test cases, Accept and Reject are Keep and Skip, and Calibrate judge is Check grader. Must-pass conversations are typed as IDs separated by commas.
+- Fonts and styles are included in the package, so Studio still works offline. Its content security policy no longer allows inline styles.
+
+Decisions, commands and downloaded file formats are unchanged.
+
 ## 0.3.0rc6
 
 - Fixed a release gate bypass: with `--baseline`, removing or weakening the case that catches a bug passed. Removed or changed cases, cases turned into drafts, dropped `critical` marks, looser limits and fewer trials now block, and the report names them. **If you mean the change, save a new baseline with `--out` and review it.**

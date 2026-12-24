@@ -69,7 +69,7 @@ writes are forbidden. Use the accepted prompt and those expectations in a
 
 ## Generate a batch locally
 
-In Studio, choose **Design scenarios** and enter up to three distinct fictional
+In Studio, choose **Test cases** and enter up to three distinct fictional
 requests, one per line. For example, vary the order status while keeping the
 same support policy. The equivalent command is
 
