@@ -1,59 +1,45 @@
 """Local provider configuration. The studio never dispatches model requests."""
+from . import shell
 from .providers import ENDPOINTS, KEYS, LIMITS, validate
 
 
-def page(style):
+def page():
     rows = []
     for i, default in enumerate(ENDPOINTS, 1):
         options = "".join(f'<option value="{p}" {"selected" if p == default else ""}>{label}</option>'
                           for p, label in zip(ENDPOINTS, ("OpenAI", "Anthropic", "Ollama")))
-        rows.append(f"""<div class="pair"><label>Provider {i}<select name="provider{i}">{options}</select></label>
-            <label>Model ID {i}<input name="model{i}" maxlength="128" spellcheck="false"
-            placeholder="Leave blank to skip"></label></div>""")
-    controls = "".join(f'<label>{label}<input type="number" name="{key}" required min="{low}" '
-                       f'max="{high}" value="{value}"></label>'
+        rows.append(f"""<div class="pair model"><div><label for="provider{i}">Company {i}</label>
+<select id="provider{i}" name="provider{i}">{options}</select></div>
+<div><label for="model{i}">Model name {i}</label><input id="model{i}" name="model{i}" maxlength="128" spellcheck="false"
+autocapitalize="none" placeholder="Leave empty to skip"></div></div>""")
+    controls = "".join(f'<div><label for="{key}">{label}</label><input type="number" id="{key}" name="{key}" required '
+                       f'min="{low}" max="{high}" value="{value}"></div>'
                        for (key, (low, high)), label, value in zip(LIMITS.items(),
-                       ("Requests total", "Tokens per reply", "Timeout (s)"), (12, 256, 60)))
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Compare models · Evals</title><style>{style}
-    main{{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
-    header a{{color:#bcfda4}}.pair,.caps{{display:grid;gap:12px;grid-template-columns:2fr 3fr}}
-    .caps{{grid-template-columns:repeat(3,1fr)}}label,form{{min-width:0}}
-    input,select{{min-height:44px}}.pair{{border-bottom:1px solid #dae0dd}}
-    form h2:last-of-type{{margin-top:24px}}code{{display:block;background:#102f32;color:#bcfda4;
-    padding:16px;border-radius:8px}}#ready:not(:empty){{padding:16px;background:#e0f6df;margin-top:16px}}
-    #ready a{{display:block;padding:12px 0}}@media(max-width:520px){{.pair,.caps{{display:block}}}}
-    #scores{{grid-column:1/-1}}.comparison{{overflow:auto;background:white;border-radius:10px}}
-    .comparison table{{border-collapse:collapse;width:100%;text-align:left}}
-    .comparison td,.comparison th,.comparison caption{{padding:14px;border-bottom:1px solid #dae0dd}}
-    .comparison thead{{background:#143f39;color:white}}.comparison .different{{background:#fff0cd}}
-    .comparison th{{min-width:120px;max-width:260px}}.comparison td{{white-space:nowrap}}
-    </style><script defer src="/providers.js"></script></head>
-    <body><header><i></i><a href="/dashboard">Overview</a> / Compare models<span>Offline setup</span></header>
-    <main><form action="/providers" method="post" autocomplete="off">
-    <h2>01 · Choose up to three models</h2>
-    <p>Enter model IDs only. Leave unused rows empty. Keep API keys in your terminal.</p>
-    {''.join(rows)}<h2>02 · Set limits</h2>{'<div class="caps">'+controls+'</div>'}
-    <p>Each accepted prompt uses one request per model. Runs over the limit stop before sending.</p>
-    <button>Prepare configuration ↓</button><p role="alert" tabindex="-1"></p>
-    <section id="ready" tabindex="-1" aria-label="Configuration download"></section></form>
-    <section><small>Answer evaluation / Exact match</small><h1>Compare models</h1>
-    <p>Run the same prompts against each model. Compare exact matches, latency and token counts.</p>
-    <h2>Start with reviewed answers</h2>
-    <p><a href="/design">Design scenarios</a> and accept only answer cases. Save decisions.json,
-    fill in the expected answers and choose Export expectations.</p>
-    <h2>Preview before sending</h2>
-    <p>Save providers.json beside the other two files. From that folder, run this offline preview
-    with Evals installed.</p>
-    <code>python -m ky_evals.providers decisions.json expected.json providers.json</code>
-    <p>Check every prompt and destination. Append <strong style="display:inline;font:inherit">--send</strong>
-    only when ready. Cloud requests may cost money. Verify Ollama uses a local model.</p>
-    <h2>Already have a report?</h2>
-    <label for="comparison-file">Open comparison.json</label>
-    <input type="file" id="comparison-file" accept=".json,application/json">
-    <p id="file-status" role="status"></p></section>
-    <section id="scores" aria-label="Comparison results" tabindex="-1"></section></main></body></html>"""
+                       ("Requests in total", "Tokens per reply", "Seconds to wait"), (12, 256, 60)))
+    return shell.page("/providers", "Compare models", f"""{shell.head("Which model answers best?",
+    "Ask up to three models the same questions, then see exactly where they disagree. "
+    "Studio prepares the run and shows the results. You start the run yourself, from a terminal.")}
+<ol class="path">
+<li><h2>Write the questions and right answers</h2>
+<p><a href="/design">Write test cases</a> and keep only the Answering ones. Save <code>decisions.json</code>,
+fill in what should happen, then choose Export expectations to get <code>expected.json</code>.</p></li>
+<li><h2>Choose the models</h2>
+<form action="/providers" method="post" autocomplete="off">{''.join(rows)}
+<h3>Safety limits</h3><div class="caps">{controls}</div>
+<p class="hint">Each question is one request per model. A run that would go over the total stops before sending anything.
+Never type an API key here: it stays in your terminal.</p>
+<button>Get the settings file</button><p role="alert" class="error" tabindex="-1"></p>
+<div id="ready" tabindex="-1" role="region" aria-label="Settings file"></div></form></li>
+<li><h2>Preview, then send</h2>
+<p>Put the three files in one folder and run this there. It shows every question and where it would go, and sends nothing.</p>
+<pre tabindex="0" aria-label="Command"><code>python -m ky_evals.providers decisions.json expected.json providers.json</code></pre>
+<p>When it looks right, add <code>--send</code>. OpenAI and Anthropic may charge you for the requests.
+For Ollama, check that the model runs on your computer.</p></li>
+<li><h2>See who got it right</h2>
+<label for="comparison-file">Results file (comparison.json)</label>
+<input type="file" id="comparison-file" accept=".json,application/json">
+<p id="file-status" class="hint" role="status">Your results appear here once you choose the file from step 3.</p>
+<section id="scores" aria-label="Comparison results" tabindex="-1"></section></li></ol>""", "/providers.js")
 
 
 def prepare(fields, download):
@@ -68,8 +54,8 @@ def prepare(fields, download):
     validate(config)
     keys = sorted({KEYS[m["provider"]] for m in models if m["provider"] in KEYS})
     hint = ("For cloud runs set EVALS_ALLOW_REMOTE=1 and " + " and ".join(keys)
-            + " in your environment." if keys else "Check Ollama is running on port 11434.")
-    return f'<div class="report">{download("providers", config)}{hint}</div>'
+            + " in your environment." if keys else "Check that Ollama is running on port 11434.")
+    return f'<div class="empty"><h3>Your settings are ready</h3><p>{hint}</p><p>{download("providers", config)}</p></div>'
 
 
 SCRIPT = """
@@ -100,7 +86,7 @@ form.onsubmit = async event => {
       warning.focus();
     }
   } catch {
-    if (current === revision) warning.textContent = "Reconnect to the studio and try again.";
+    if (current === revision) warning.textContent = "Studio is not responding. Make sure it is still running, then try again.";
   } finally { button.disabled = false; }
 };
 """
@@ -117,7 +103,7 @@ picker.onchange = async () => {
   message.textContent = "";
   if (!file) return;
   if (file.size > 8388608) {
-    message.textContent = "Choose a file smaller than 8 MiB.";
+    message.textContent = "Choose a file of up to 8 MB.";
     return;
   }
   message.textContent = "Checking results…";
@@ -131,11 +117,11 @@ picker.onchange = async () => {
       message.textContent = html;
       return;
     }
-    message.textContent = "Report loaded.";
+    message.textContent = "Results loaded.";
     scores.innerHTML = html;
     scores.focus();
   } catch {
-    if (selection === active) message.textContent = "Check the file and your Studio connection.";
+    if (selection === active) message.textContent = "Studio could not read that file. Make sure Studio is still running, then try again.";
   }
 };
 """

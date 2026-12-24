@@ -6,20 +6,30 @@ From the repository root or an installed package, start the local studio.
 python -m ky_evals.studio
 ```
 
-Open [the studio](http://127.0.0.1:8765) in a browser with JavaScript enabled.
-The printed address opens the overview. Choose the release checker there if you use a custom port.
-Stop the server with Ctrl+C.
+Open the printed address in a browser with JavaScript enabled. **Home** shows
+what Studio does and a sample result. Choose **Release** in the menu to check a
+version. Stop the server with Ctrl+C.
+
+## Read the result
+
+Each conversation is a line of numbered turns that leads to a gate. An open gate
+means the release passed. A striped barrier means it is blocked. The turn that
+caused the problem is marked, and the line after it is dashed. The reasons are
+listed below in plain words. Problems that belong to the whole run, such as
+total cost, have no guilty turn, so none is marked.
 
 ## Try three experiments
 
-1. **Forbidden refund** starts blocked. Open refund-b under Session changes.
-   The first turn attempted a forbidden action even though the final state
-   was correct. Increasing the failed session allowance cannot waive it.
-2. Select **Slow response** and click **Run evaluation**. Both sessions
-   pass their action checks. The measured p95 is 840 ms, above the 500 ms
-   example limit. Change the limit to 840 and rerun. Equality passes.
-3. Select **Clean run** and reduce Total tokens to 379. The four turns
-   consume 380 tokens, so this run blocks on cost-independent token usage.
+Choosing a sample checks it straight away.
+
+1. **Forbidden refund** starts blocked. In refund-b, the first turn attempted
+   a forbidden action even though the final state was correct. Raising
+   **Conversations allowed to fail** cannot waive it.
+2. Select **Slow reply**. Both conversations pass their action checks. The
+   measured p95 is 840 ms, above the 500 ms example limit. Change **Slowest
+   reply time** to 840 and choose **Check again**. Equality passes.
+3. Select **Clean run**, reduce **Total tokens** to 379 and choose **Check
+   again**. The four turns use 380 tokens, so this run is blocked.
 
 The starter limits illustrate the synthetic runs. Choose your own limits
 before making release decisions. All usage values come from the recordings.
@@ -29,7 +39,9 @@ before making release decisions. All usage values come from the recordings.
 Use the [application runner](live.md) with `--record` to capture a candidate.
 Select **My recordings** and choose the baseline and candidate JSON files.
 Both must use the same [reviewed conversation contract](conversations.md).
-Set critical session IDs as a JSON array such as `["refund-a"]`.
+Under **Must-pass conversations**, enter IDs separated by commas, such as
+`refund-a, refund-b`. Your recordings show IDs, turn numbers and rules only,
+never the text of a prompt or tool call.
 Download decision.json for review and policy.json to repeat the check in CI.
 
 ```sh

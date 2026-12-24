@@ -112,6 +112,77 @@ class StudioBrowserTest(unittest.TestCase):
         self.call("/window/rect", {"width":1280, "height":850})
         self.assertTrue(self.js("return document.documentElement.scrollWidth <= innerWidth"))
 
+    def test_release_check_never_leaves_a_stale_verdict(self):
+        self.start()
+        self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
+                  "params":{"width":360,"height":780,"deviceScaleFactor":1,"mobile":True}})
+        self.call("/url", {"url":self.js("return location.origin") + "/"})
+        self.assertLessEqual(self.js("return document.documentElement.scrollWidth"), 360)
+        self.assertLess(self.js("return document.querySelector('.verdict').getBoundingClientRect().bottom"), 700)
+        result = "document.querySelector('#result').innerText"
+        self.js("document.querySelector('[value=clean]').click()")
+        self.wait_until(result + ".includes('Release passed')")
+        self.js("""const field = document.querySelector('#tokens');
+                   field.value = '379';
+                   field.dispatchEvent(new Event('input', {bubbles:true}))""")
+        self.assertNotIn("Release passed", self.js("return " + result))
+        self.assertFalse(self.js("return !!document.querySelector('#result [download]')"))
+        self.js("document.querySelector('#check button').click()")
+        self.wait_until(result + ".includes('Release blocked')")
+        self.assertEqual(self.js("return document.activeElement.id"), "result")
+        self.js("""document.querySelector('#must').value = 'nobody';
+                   document.querySelector('#check button').click()""")
+        self.wait_until("!!document.querySelector('#result [role=alert]')")
+        self.assertNotIn("Release", self.js("return " + result))
+        self.js("""document.querySelector('#must').value = 'refund-a, refund-b';
+                   document.querySelector('#cost').value = '0.000599';
+                   document.querySelector('#check button').click()""")
+        self.wait_until(result + ".includes('$0.000599')")
+        self.js("document.querySelector('[value=custom]').click()")
+        self.wait_until(result + ".includes('Add two recordings')")
+        self.assertFalse(self.js("return document.querySelector('#files').hidden"))
+
+    def test_release_check_compares_uploaded_recordings(self):
+        from ky_evals.conversations import demo
+        self.start()
+        self.call("/url", {"url":self.js("return location.origin") + "/"})
+        self.js("document.querySelector('[value=custom]').click()")
+        self.call("/execute/sync", {"script": """
+            for (const [id, rows] of Object.entries(arguments[0])) {
+              const transfer = new DataTransfer();
+              transfer.items.add(new File([JSON.stringify(rows)], id + '.json'));
+              document.getElementById(id).files = transfer.files;
+            }
+            document.querySelector('#files button').click()""",
+            "args": [{"baseline": demo(), "candidate": demo(True)}]})
+        self.wait_until("document.querySelector('#result').innerText.includes('Release blocked')")
+        self.assertNotIn("money back", self.js("return document.querySelector('#result').innerText"))
+
+    def test_draft_review_and_run(self):
+        self.start()
+        self.call("/url", {"url":self.js("return location.origin") + "/design"})
+        self.js("""document.querySelector('[name=answers]').click();
+                   document.querySelector('[action="/draft"] button').click()""")
+        self.wait_until("!!document.querySelector('#review output')")
+        self.assertEqual(self.js("return document.querySelector('output').innerText"), "0 of 3 decided")
+        self.js("""document.querySelectorAll('#review fieldset').forEach((card, i) => {
+                     card.querySelector(i ? '[value=reject]' : '[value=accept]').click();
+                     card.querySelector('[id^=reason]').value = 'Because';
+                   });
+                   document.querySelector('#review').dispatchEvent(new Event('input'))""")
+        self.assertEqual(self.js("return document.querySelector('output').innerText"), "2 of 3 decided")
+        self.js("""document.querySelector('#evidence0').value = 'returns-policy';
+                   document.querySelector('#review').dispatchEvent(new Event('input'))""")
+        self.assertEqual(self.js("return document.querySelector('output').innerText"), "3 of 3 decided")
+        self.js("document.querySelector('#review button').click()")
+        self.wait_until("!!document.querySelector('#execute')")
+        self.js("""document.querySelector('#expected0').value = 'Yes';
+                   document.querySelector('#observed0').value = 'No';
+                   document.querySelector('.toolbar button').click()""")
+        self.wait_until("document.activeElement.id === 'outcome'")
+        self.assertIn("0 of 1 checks passed", self.js("return document.activeElement.innerText"))
+        self.assertEqual(self.js("return document.querySelector('.test-case').dataset.result"), "bad")
+
     def test_provider_form_mobile(self):
         self.start()
         self.call("/goog/cdp/execute", {"cmd":"Emulation.setDeviceMetricsOverride",
@@ -238,9 +309,9 @@ class StudioOverviewTests(unittest.TestCase):
     def test_dashboard_stays_self_contained_and_matches_demo(self):
         from ky_evals.dashboard_ui import page
         from ky_evals.run_ui import EXAMPLES
-        from ky_evals.studio import STYLE
+        from ky_evals.studio import SAMPLE, _verdict
 
-        html = page(STYLE)
+        html = page(_verdict(SAMPLE, brief=True)[2])
         self.assertIn('href="#tools"', html)
         self.assertIn('id="tools" tabindex="-1"', html)
         self.assertIn("<summary>", html)

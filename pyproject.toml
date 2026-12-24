@@ -37,7 +37,7 @@ ky-evals-advise = "ky_evals.advise:main"
 packages = ["ky_evals"]
 
 [tool.setuptools.package-data]
-ky_evals = ["example/*"]
+ky_evals = ["example/*", "static/*"]
 
 [tool.setuptools.dynamic]
 version = {attr = "ky_evals.__version__"}

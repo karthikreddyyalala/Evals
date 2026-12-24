@@ -6,8 +6,8 @@ use the application runner. This command sends a single user prompt without tool
 
 ## Offline setup
 
-1. Run `python -m ky_evals.studio`. Open **Design scenarios**, select answers and review the cases.
-   Keep at least one answer and reject any non-answer cases. Save **decisions.json**.
+1. Run `python -m ky_evals.studio`. Open **Test cases**, select answers and review the cases.
+   Keep at least one answer and skip any non-answer cases. Save **decisions.json**.
 2. Enter independent expected answers. Choose **Export expectations** and save **expected.json**.
    Editing the review requires a new matching expectations file.
 3. Open **Compare models**. Enter up to three distinct provider/model pairs. Use IDs available

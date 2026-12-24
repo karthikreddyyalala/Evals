@@ -2,6 +2,7 @@
 from html import escape
 import json
 
+from . import shell
 from .conversations import _load
 from .pipeline import RULES, _validate, run, templates
 from .scenarios import draft, review
@@ -12,10 +13,20 @@ EXAMPLES = {
     "actions": ('{"calls":[],"state":{"refund":false}}', '{"calls":[],"state":{"refund":false}}'),
 }
 HELP = {
-    "retrieval": "Enter unique relevant IDs and a positive cutoff k. Supply the actual ranked IDs as a JSON list.",
-    "answers": "Enter plain text. Spaces, case and punctuation count. This check cannot establish factual accuracy.",
-    "actions": "Use JSON with calls and state. Each call needs a tool name and an args object.",
+    "retrieval": 'List the documents your app must find ("relevant") and how many results count ("k"). '
+                 "Then paste the document IDs it returned, best first.",
+    "answers": "Plain text, compared exactly: spaces, capitals and punctuation count. It cannot tell whether the "
+               "expected answer is true.",
+    "actions": 'List the tool calls in order ("calls") and the final data ("state"). '
+               'Each call needs a "tool" name and an "args" object.',
 }
+# What a person is asking, a short label for the track, and what each issue means.
+NAMES = {"retrieval": ("Did it find the right information?", "Finding"),
+         "answers": ("Did it say the right thing?", "Answering"),
+         "actions": ("Did it do the right thing?", "Acting")}
+ISSUES = {"missing documents": "It missed a document it needed", "text mismatch": "The answer is different",
+          "calls": "It used the wrong tools or details", "state": "The final data is wrong"}
+SIDES = {"expected": "What should happen", "observed": "What your app did"}
 
 
 class FieldError(ValueError):
@@ -33,33 +44,36 @@ def demo_plan():
 def editor(plan, demo=False):
     cases = review(plan)["accepted"]
     if not cases:
-        return '<h2>No cases selected</h2><p>Accept at least one case to run checks.</p>'
+        return ('<div class="empty"><h3>No cases selected</h3><p>Keep at least one case to run checks.</p>'
+                '<a class="button" href="/design">Choose cases again</a></div>')
     cards = []
     for i, case in enumerate(cases):
         task = case["task"]
         fields = []
-        for kind, sample in zip(("expected", "observed"), EXAMPLES[task]):
+        for kind, sample in zip(SIDES, EXAMPLES[task]):
             name = f"{kind}{i}"
             value = escape(sample) if demo else ""
             required = "" if kind == "observed" and task == "answers" else "required"
-            fields.append(f"""<div><label for="{name}">{kind.title()}</label>
-            <textarea id="{name}" name="{name}" {required} rows="3" spellcheck="false"
-            aria-describedby="hint{i} err-{name}" placeholder="{escape(sample)}">{value}</textarea>
-            <div id="err-{name}" class="stop"></div></div>""")
-        cards.append(f"""<fieldset class="test-case"><legend>{i+1:02} / {task}</legend>
-        <h2>{RULES[task]}</h2><blockquote>{escape(case['prompt'])}</blockquote>
-        <p id="hint{i}">{HELP[task]} Examples are fictional.</p>
-        <div class="inputs">{''.join(fields)}</div></fieldset>""")
+            fields.append(f"""<div><label for="{name}">{SIDES[kind]}</label>
+<textarea id="{name}" name="{name}" {required} rows="2" spellcheck="false"
+aria-describedby="hint{i} err-{name}" placeholder="{escape(sample)}">{value}</textarea>
+<p id="err-{name}" class="error"></p></div>""")
+        cards.append(f"""<fieldset class="test-case"><legend><b>{i+1}</b>{NAMES[task][0]}</legend>
+<blockquote><small>Customer asks</small>{escape(case['prompt'])}</blockquote>
+<div class="pair">{''.join(fields)}</div>
+<details><summary>How this is checked</summary><p id="hint{i}" class="hint"><b>{RULES[task]}.</b> {HELP[task]}</p></details>
+</fieldset>""")
     export = ""
     if all(c["task"] == "answers" for c in cases):
-        export = ('<p>Comparing models? Fill only the expected answers.</p>'
-                  '<button name="export" value="expected">Export expectations</button>')
+        export = ('<div class="notice plain"><p>Comparing models? Fill in only what should happen, then export it.</p>'
+                  '<button class="quiet" name="export" value="expected">Export expectations</button></div>')
+    count = f'{len(cases)} check{"s" * (len(cases) != 1)}'
     return f"""<form action="/run" method="post" id="execute" autocomplete="off">
-    <input type="hidden" name="plan" value="{escape(json.dumps(plan))}">
-    <div class="toolbar"><span>{len(cases)} selected</span><button>Run checks →</button></div>
-    {export}<p role="status"></p><div role="alert" tabindex="-1"></div>
-    <section id="outcome" aria-label="Check results" tabindex="-1"></section>
-    {''.join(cards)}<button>Run checks →</button></form>"""
+<input type="hidden" name="plan" value="{escape(json.dumps(plan))}">
+<div class="toolbar"><p><strong>{count}</strong> <span role="status">Ready to run</span></p><button>Run checks</button></div>
+<div role="alert" class="error" tabindex="-1"></div>
+<section id="outcome" aria-label="Check results" tabindex="-1"></section>
+{export}{''.join(cards)}<button>Run checks</button></form>"""
 
 
 def execute(fields, download):
@@ -77,46 +91,35 @@ def execute(fields, download):
                 _validate(task, value, doc["kind"], i+1)
                 doc["cases"][case["id"]] = value
             except (KeyError, ValueError, RecursionError):
-                raise FieldError(f"{name}|Case {i+1} · Check the {doc['kind']} value. {HELP[task]}") from None
+                raise FieldError(f"{name}|This value could not be read. {HELP[task]}") from None
     if fields.get("export") == "expected" and fields.keys() == keys | {"export"}:
         if all(c["task"] == "answers" for c in review(plan)["accepted"]):
-            return f'<footer>{download("expected", gold)} <a href="/providers">Compare models →</a></footer>'
+            return (f'<div class="empty"><h3>Your expected answers are ready</h3><p>Save the file, then set up the models.</p>'
+                    f'<p>{download("expected", gold)} <a class="button" href="/providers">Compare models</a></p></div>')
     if fields.keys() != keys:
         raise ValueError("unexpected fields")
     report = run(plan, gold, actual)
-    items = []
+    items, stops = [], []
     for i, row in enumerate(report["results"]):
-        detail = ", ".join(row["issues"]) or "Passed"
+        failed = bool(row["issues"])
+        stops.append(("bad" if failed else "ok", f"{i+1}. {NAMES[row['task']][1]}"))
+        detail = (". ".join(f"{ISSUES[issue]} <small>({issue})</small>" for issue in row["issues"])
+                  if failed else "Matches what you expected")
         if row["metrics"]:
-            detail += f" · Recall@{row['metrics']['k']} {row['metrics']['recall']:.0%}"
-        items.append(f'<li><a href="#observed{i}">{i+1:02} / {row["task"]}</a> · {detail}</li>')
+            detail += (f". Found {row['metrics']['recall']:.0%} of what it needed "
+                       f"<small>(recall@{row['metrics']['k']})</small>")
+        link = f' <a href="#observed{i}">Go to check {i+1}</a>' if failed else ""
+        items.append(f'<li data-case="{i}" data-state="{"bad" if failed else "ok"}">'
+                     f'{shell.icon("bad" if failed else "ok")}<p>{i+1}. {detail}.{link}</p></li>')
     count, failed = report["total"], report["failed"]
-    return f"""<div class="report"><h2 class="{'stop' if failed else 'ok'}">
-    {count-failed} of {count} checks passed</h2><ul>{''.join(items)}</ul>
-    <p>Save inputs only in a private location. They contain test data.</p>
-    <footer>{download('report', report)} {download('expected', gold)} {download('observed', actual)}</footer></div>"""
+    lede = ("Everything matched what you expected." if not failed else
+            f"{failed} check{'s' * (failed != 1)} did not match what you expected.")
+    view = shell.stage(not failed, f"{count-failed} of {count} checks passed", lede,
+                       shell.line("Your checks", stops), extra=f'<ul class="found">{"".join(items)}</ul>')
+    return f"""{view}<div class="files"><h3>Keep the result</h3>
+<p>These files contain your test data, so save them somewhere only you can read.</p>
+<p>{download('report', report)} {download('expected', gold)} {download('observed', actual)}</p></div>"""
 
-
-CSS = """
-.inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-.inputs textarea{font:16px/1.55 monospace;background:#fafbf9}
-.inputs label{margin-bottom:4px}.inputs .stop{font-size:14px}
-textarea[aria-invalid=true]{border:2px solid #a13823}
-.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;
-background:#143f39;color:white;padding:12px 16px;border-radius:10px}
-.toolbar button{margin:0;background:#bcfda4;color:#12342c;width:auto}
-.toolbar button:hover{background:#d8ffca}
-.test-case{padding:8px 0 12px;margin:26px 0 0;border-top:1px solid #cdd9d5}
-.test-case legend{padding-right:12px}
-#outcome:not(:empty){padding:18px;background:#f3f6f1;border-radius:8px;margin-top:16px}
-#outcome footer{margin:12px 0 0}#outcome li{padding:7px 0}
-button,select,input:not([type=checkbox]),summary{min-height:44px}
-a:focus-visible,button:focus-visible{outline:3px solid #0872a8;box-shadow:0 0 0 4px white}
-header a:focus-visible,.toolbar button:focus-visible{outline-color:white}
-@media(max-width:620px){.inputs{grid-template-columns:minmax(0,1fr);gap:6px}
-header{flex-wrap:wrap;gap:8px}input,select,textarea,button{font-size:16px}
-.toolbar{padding:10px}footer a{padding:8px 0}.progress{position:static}}
-"""
 
 SCRIPT = """
 const runner = document.querySelector('#execute');
@@ -129,12 +132,14 @@ if (runner) {
     revision++;
     result.replaceChildren();
     warning.textContent = '';
+    for (const card of runner.querySelectorAll('[data-result]')) delete card.dataset.result;
     for (const field of runner.querySelectorAll('[aria-invalid]')) {
       field.removeAttribute('aria-invalid');
       document.getElementById('err-'+field.id).textContent = '';
     }
   }
-  runner.oninput = () => { clear(); statusLine.textContent = 'Inputs changed. Run checks to refresh.'; };
+  runner.addEventListener('invalid', event => { statusLine.textContent = 'Fill in every box first'; }, true);
+  runner.oninput = () => { clear(); statusLine.textContent = 'Something changed. Run the checks again.'; };
   runner.onsubmit = async event => {
     event.preventDefault();
     clear();
@@ -143,7 +148,7 @@ if (runner) {
     if (event.submitter?.name === 'export') payload.set('export', 'expected');
     const controls = runner.querySelectorAll('button');
     controls.forEach(b=>b.disabled=true);
-    statusLine.textContent = 'Checking selected cases…';
+    statusLine.textContent = 'Checking…';
     try {
       const response = await fetch('/run', {method:'POST', body:payload});
       const body = await response.text();
@@ -160,11 +165,14 @@ if (runner) {
         return;
       }
       result.innerHTML = body;
+      const cards = runner.querySelectorAll('.test-case');
+      for (const row of result.querySelectorAll('[data-case]')) cards[row.dataset.case].dataset.result = row.dataset.state;
+      if (result.querySelector('.stage')) statusLine.textContent = 'Finished';
       result.focus();
     } catch {
       if (token === revision) {
         statusLine.textContent = '';
-        warning.textContent = 'Cannot reach the studio. Reconnect and retry. Your inputs are still here.';
+        warning.textContent = 'Studio is not responding. Make sure it is still running, then try again. Your text is still here.';
         warning.focus();
       }
     } finally { controls.forEach(b=>b.disabled=false); }

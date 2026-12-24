@@ -2,7 +2,7 @@
 from html import escape
 import json
 
-from . import run_ui
+from . import run_ui, shell
 from .conversations import _load
 from .scenarios import CASES, batch, review, validate_draft
 
@@ -38,101 +38,91 @@ def _finish(fields):
     return plan, review(plan)
 
 
+STEPS = ("Describe your app", "Choose the cases", "Run the checks")
+
+
 def _card(i, case, methods):
-    links = " · ".join(f'<a target="_blank" rel="noreferrer" href="{escape(methods[k]["source"])}">'
-                       f'{escape(k)}</a>' for k in case["checks"])
-    return f"""<fieldset>
-    <legend>{i+1:02} / {escape(case['task'])}</legend>
-    <h2>{escape(case['risk'].capitalize())}</h2>
-    <blockquote>{escape(case['prompt'])}</blockquote>
-    <div>{escape(case['criterion'])}</div><p>Method references · {links}</p>
-    <div class="pair"><label>Decision<select required name="choice{i}">
-    <option value="">Choose…</option><option value="accept">Accept</option>
-    <option value="reject">Reject</option></select></label>
-    <label>Reason<input required maxlength="1000" name="reason{i}" pattern=".*[^ ].*"></label></div>
-    <label>Evidence IDs · one per line, required to accept
-    <textarea name="evidence{i}" rows="2"></textarea></label></fieldset>"""
+    links = ", ".join(f'<a target="_blank" rel="noreferrer" href="{escape(methods[k]["source"])}">{escape(k)}</a>'
+                      for k in case["checks"])
+    return f"""<fieldset class="case"><legend><b>{i+1}</b>{escape(case['risk'].capitalize())}</legend>
+<blockquote><small>Customer asks</small>{escape(case['prompt'])}</blockquote>
+<p><b>How to check it:</b> {escape(case['criterion'])} <span class="hint">Research behind this: {links}</span></p>
+<div class="choice" role="radiogroup" aria-label="Decision for case {i+1}">
+<label><input type="radio" required name="choice{i}" value="accept"><span>Keep</span></label>
+<label><input type="radio" name="choice{i}" value="reject"><span>Skip</span></label></div>
+<div class="pair"><div><label for="reason{i}">Why?</label>
+<input required maxlength="1000" id="reason{i}" name="reason{i}" pattern=".*[^ ].*" placeholder="A short reason"></div>
+<div class="proof"><label for="evidence{i}">Which policy or document says so?</label>
+<textarea id="evidence{i}" name="evidence{i}" rows="1" aria-describedby="proof{i}" placeholder="refund-policy"></textarea>
+<p id="proof{i}" class="hint">One name per line. Needed to keep a case.</p></div></div></fieldset>"""
 
 
-def _shell(style, content):
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Scenario designer · Evals</title><style>{style}{CSS}{run_ui.CSS}</style>
-    <script defer src="/review.js"></script></head><body>
-    <header><i></i><a href="/dashboard">Overview</a> / Scenarios <a href="/">Release studio →</a><span>● Local only</span></header>
-    <main class="report">{content}</main></body></html>"""
+def page():
+    return shell.page("/design", "Test cases", f"""{shell.head("What should you test?",
+    "Describe your app and Studio drafts the situations most likely to go wrong. You decide which ones matter.",
+    shell.steps(STEPS, 1))}
+<div class="bench"><form method="post" action="/draft" autocomplete="off" class="roomy">
+<label for="goal">What does your app do?</label>
+<textarea required id="goal" name="goal" maxlength="3000" rows="3">Search support policies, answer questions and process refunds.</textarea>
+<label for="example">What might a customer ask it?</label>
+<textarea id="example" name="example" required rows="3" maxlength="2404"
+aria-describedby="examples-hint">Can I return order A?</textarea>
+<p id="examples-hint" class="hint">One to three different questions, one per line, up to 800 characters each.</p>
+<p class="label" id="kinds">What should be tested?</p><p class="hint">Leave these empty and Studio decides from your description.</p>
+<div class="checks" role="group" aria-labelledby="kinds">
+<label><input type="checkbox" name="retrieval"><span><b>Finding</b><small>It looks up the right documents</small></span></label>
+<label><input type="checkbox" name="answers"><span><b>Answering</b><small>It says the right thing</small></span></label>
+<label><input type="checkbox" name="actions"><span><b>Acting</b><small>It uses tools correctly</small></span></label></div>
+<button>Draft my test cases</button></form>
+<aside><h2>What you get</h2><p>Three cases for each kind of test and question, up to 27. They come from templates
+on this computer, so no model is called.</p>
+<p>New here? <a href="/try">Try three finished checks first</a>.</p>
+<details><summary>Open a saved draft</summary>
+<form method="post" action="/draft" id="import"><label for="draft-file">Draft file (draft.json)</label>
+<input id="draft-file" type="file" accept=".json" required><input type="hidden" name="imported">
+<button class="quiet">Open draft</button><p role="alert" class="error"></p></form></details></aside></div>""", "/review.js")
 
 
-def page(style):
-    return _shell(style, """<small>01 / Define the application</small><h1>Design scenarios</h1>
-    <p><a href="/try">Try three checks with sample data →</a></p>
-    <form method="post" action="/draft" autocomplete="off">
-    <label>What does your application do?
-    <textarea required name="goal" maxlength="3000" rows="3">Search support policies, answer questions and process refunds.</textarea></label>
-    <label>Example user requests<textarea name="example" required rows="3" maxlength="2404"
-    aria-describedby="examples-hint">Can I return order A?</textarea></label>
-    <p id="examples-hint">Enter 1–3 different requests, one per line, up to 800 characters each.
-    Each selected task adds three checks per request. Review up to 27 checks.</p>
-    <h2>What should we test?</h2><p>Leave all unchecked for automatic detection.</p>
-    <div class="checks"><label><input type="checkbox" name="retrieval"> Retrieval</label>
-    <label><input type="checkbox" name="answers"> Answers</label>
-    <label><input type="checkbox" name="actions"> Tool actions</label></div>
-    <button>Generate scenarios →</button><p>Uses local templates. No model calls.</p></form>
-    <details><summary>Import a draft from the CLI</summary>
-    <form method="post" action="/draft" id="import">
-    <label>Unreviewed draft.json<input type="file" accept=".json" required></label>
-    <input type="hidden" name="imported"><button>Open draft</button><p role="alert"></p></form>
-    </details>""")
-
-
-def submit(path, fields, style, download):
+def submit(path, fields, download):
     if path == "/draft":
         plan = _make(fields)
+        count = len(plan["cases"])
         cards = "".join(_card(i, c, plan["methods"]) for i, c in enumerate(plan["cases"]))
         questions = "".join(f'<li>{escape(q)}</li>' for q in plan["questions"])
-        return _shell(style, f"""<small>02 / Review · {escape(plan['generator'])}</small>
-        <h1>Review scenarios</h1><p>{escape(plan['goal'])}</p><ul>{questions}</ul>
-        <footer><a href="/design">← Start over</a>{download('draft', plan)}</footer>
-        <form method="post" action="/review" id="review" autocomplete="off">
-        <input type="hidden" name="plan" value="{escape(json.dumps(plan))}">
-        <div class="progress"><output aria-live="polite">0 of {len(plan['cases'])} reviewed</output>
-        <progress aria-label="Review progress" value="0" max="{len(plan['cases'])}"></progress></div>
-        {cards}<button>Validate decisions →</button><p role="alert"></p></form>""")
+        source = "drafted by a model" if plan["generator"] == "model" else "drafted from templates"
+        return shell.page("/design", "Choose cases", f"""{shell.head("Which cases matter for your app?",
+        f"{count} cases, {source}. Keep the ones that could really happen and skip the rest.", shell.steps(STEPS, 2))}
+<details class="asides"><summary>Questions to settle before you start</summary><ul class="plain">{questions}</ul>
+<p class="goal"><b>Your app:</b> {escape(plan['goal'])}</p></details>
+<form method="post" action="/review" id="review" autocomplete="off">
+<input type="hidden" name="plan" value="{escape(json.dumps(plan))}">
+<div class="toolbar"><output aria-live="polite">0 of {count} decided</output>
+<progress aria-label="Cases decided" value="0" max="{count}"></progress></div>
+{cards}<button>Save my choices</button><p role="alert" class="error"></p></form>
+<div class="files"><h2>Finish later</h2><p>Save the draft now and open it again from the Test cases page.
+Your choices so far are not included.</p>
+<p>{download('draft', plan)} <a href="/design">Start over</a></p></div>""", "/review.js")
     plan, result = _finish(fields)
-    count = len(result["accepted"])
-    items = "".join(f'<li>{escape(c["risk"])} · {escape(c["prompt"])}</li>' for c in result["accepted"])
-    return _shell(style, f"""<small>03 / Review complete</small><h1>{count} accepted</h1>
-    <p>{len(result['rejected'])} rejected · {len(plan['cases'])} reviewed</p>
-    <ul>{items}</ul><footer>{download('decisions', plan)} {download('reviewed', result)}</footer>
-    <h2>Run selected checks</h2>
-    <p>Enter independent expectations and the outputs from your application. These checks
-    use the rules shown below. Release limits apply separately to recorded conversations.</p>
-    {run_ui.editor(plan)}
-    <footer><a href="/design">Design another set</a><a href="/">Configure release limits →</a></footer>""")
+    count, skipped = len(result["accepted"]), len(result["rejected"])
+    items = "".join(f'<li><b>{escape(c["risk"].capitalize())}</b> {escape(c["prompt"])}</li>' for c in result["accepted"])
+    listing = f'<details class="asides"><summary>See the cases you kept</summary><ul class="plain">{items}</ul></details>' if items else ""
+    return shell.page("/design", "Run checks", f"""{shell.head(f"You kept {count} test case{'s' * (count != 1)}",
+    f"{skipped} skipped. Now write down what should happen in each one, then paste what your app did.", shell.steps(STEPS, 3))}
+{listing}{run_ui.editor(plan)}
+<div class="files"><h2>Keep your choices</h2><p><code>decisions.json</code> holds every choice and reason.
+<code>reviewed.json</code> lists what you kept and skipped.</p>
+<p>{download('decisions', plan)} {download('reviewed', result)}</p>
+<p><a href="/design">Write another set</a> or <a href="/">check a release</a>.</p></div>""", "/review.js")
 
 
 def error(path):
-    message = ("Check the use case and example. Use 1–3 distinct lines of up to 800 characters each. Select a task manually or import an unchanged draft."
-               if path == "/draft" else
-               "Check every decision and reason. Accepted cases require unique evidence IDs.")
-    return f'<p role="alert">{message}</p><a href="/design">Start over</a>'
+    message = ("Describe your app in a sentence and give one to three different questions, one per line, up to 800 "
+               "characters each. If Studio cannot tell what to test, tick a box under the questions. An opened draft "
+               "must be unchanged." if path == "/draft" else
+               "Every case needs a choice and a reason. Each case you keep also needs at least one policy or document, "
+               "with no repeats.")
+    return shell.problem("/design", "Something is missing", message, "/design", "Back to test cases")
 
-
-CSS = """
-header a{color:#bcfda4}main{display:block;max-width:860px}form{margin-bottom:20px}
-textarea{display:block;resize:vertical;font:inherit;color:inherit;border:1px solid #adbcb5;
-border-radius:6px;width:100%;padding:10px;margin-top:6px}
-.checks,.progress{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-input[type=checkbox]{display:inline;width:auto;accent-color:#12614e}
-fieldset{border:0;padding:14px 0 24px;min-width:0;overflow-wrap:anywhere}
-legend{color:#166349;font:600 13px monospace;text-transform:uppercase}
-blockquote{margin:14px 0;background:#f0f5f0;padding:16px;border-left:3px solid #16735d}
-.pair{display:grid;grid-template-columns:1fr 2fr;gap:12px}
-.progress{position:sticky;top:0;background:#143f39;color:white;padding:14px;
-margin-bottom:24px;border-radius:6px}progress{accent-color:#bcfda4;flex:1}
-input,select,textarea{scroll-margin-top:110px}main{overflow-wrap:anywhere}
-@media(max-width:540px){.pair{display:block}header span{display:none}form{padding:14px}}
-"""
 
 SCRIPT = """
 const upload = document.querySelector('#import');
@@ -140,7 +130,7 @@ if (upload) upload.onsubmit = async event => {
   event.preventDefault();
   const file = upload.querySelector('[type=file]').files[0];
   const msg = upload.querySelector('[role=alert]');
-  if (!file || file.size > 8388608) { msg.textContent='Select a smaller JSON draft.'; return; }
+  if (!file || file.size > 8388608) { msg.textContent='Choose a draft file of up to 8 MB.'; return; }
   try {
     upload.elements.imported.value = await file.text();
     if (file === upload.querySelector('[type=file]').files[0]) upload.submit();
@@ -151,18 +141,20 @@ if (form) {
   function refresh() {
     let done = 0;
     for (const card of form.querySelectorAll('fieldset')) {
-      const select = card.querySelector('select');
-      const reason = card.querySelector('input');
+      const choice = card.querySelector('[type=radio]:checked')?.value;
+      const reason = card.querySelector('[id^=reason]');
       const evidence = card.querySelector('textarea');
       const ids = evidence.value.split(/\\r?\\n/).map(s=>s.trim()).filter(Boolean);
-      evidence.required = select.value === 'accept';
-      evidence.setCustomValidity(ids.length !== new Set(ids).size ? 'Remove duplicate IDs.' :
-        evidence.required && !ids.length ? 'Provide at least one evidence ID.' : '');
-      if (select.value && reason.value.trim() && evidence.validity.valid) done++;
+      evidence.required = choice === 'accept';
+      evidence.setCustomValidity(ids.length !== new Set(ids).size ? 'Remove the repeated name.' :
+        evidence.required && !ids.length ? 'Name at least one policy or document.' : '');
+      const ready = choice && reason.value.trim() && evidence.validity.valid;
+      card.dataset.result = ready ? choice : '';
+      if (ready) done++;
     }
     const bar = form.querySelector('progress');
     bar.value = done;
-    form.querySelector('output').textContent = done + ' of ' + bar.max + ' reviewed';
+    form.querySelector('output').textContent = done + ' of ' + bar.max + ' decided';
   }
   form.oninput = refresh;
   refresh();
@@ -170,10 +162,14 @@ if (form) {
 """
 
 
-def example_page(style, download):
+def example_page(download):
     plan = run_ui.demo_plan()
-    return _shell(style, f"""<small>Synthetic example / 3 checks</small><h1>Find the mismatch</h1>
-    <p>Run the checks, follow the failed answer link and change 14 days to 30 days.
-    Rerun to see the difference. This example uses fictional data.</p>
-    <footer><a href="/design">Design your own →</a>{download('decisions', plan)}</footer>
-    {run_ui.editor(plan, demo=True)}""")
+    return shell.page("/try", "Demo", f"""{shell.head("Find the wrong answer",
+    "This shop assistant was asked about returns. One of its three results is wrong. The data is synthetic.")}
+<ol class="how"><li><b>Run the checks.</b> See which one fails.</li>
+<li><b>Fix the answer.</b> In check 2, change 14 days to 30 days.</li>
+<li><b>Run them again.</b> The gate opens.</li></ol>
+{run_ui.editor(plan, demo=True)}
+<div class="files"><h2>Next</h2><p>Write cases for your own app, or see how a whole release is checked.</p>
+<p><a class="button" href="/design">Write my test cases</a> <a class="button quiet" href="/">Check a release</a></p>
+<details><summary>Files behind this demo</summary><p>{download('decisions', plan)}</p></details></div>""", "/review.js")

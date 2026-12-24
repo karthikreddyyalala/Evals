@@ -1,8 +1,7 @@
 # Run accepted scenarios
 
-Start the local studio with `python -m ky_evals.studio`. Open **Design
-scenarios** and choose **Try three checks with sample data**. You can also
-open [the local example](http://127.0.0.1:8765/try) on the default port.
+Start the local studio with `python -m ky_evals.studio` and choose **Demo**
+in the menu. You can also open [the local example](http://127.0.0.1:8765/try) on the default port.
 
 1. Run the example. Two checks pass. Select the failed answer to jump to its
    observed value. The fixture expects 30 days and the sample says 14 days.
