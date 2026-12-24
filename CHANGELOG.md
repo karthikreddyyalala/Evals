@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0rc7
 
 - Studio has a new interface. Every page shares one menu. A release result shows passed or blocked first, then why, and marks the conversation turn that caused it.
 - Labels use plain words: Generate scenarios is now Draft my test cases, Accept and Reject are Keep and Skip, and Calibrate judge is Check grader. Must-pass conversations are typed as IDs separated by commas.
