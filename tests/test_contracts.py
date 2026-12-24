@@ -63,6 +63,9 @@ REPORT = r"""# Evals: blocked
 - critical case crash did not pass every trial
 - pass rate 45.0% is below 100.0%
 - 2 cases got worse than the baseline
+- removed since the baseline: good
+- changed since the baseline: pay (the case, its check code or k differs, or an older Evals saved the baseline)
+- review the change, then save a new baseline with --out
 
 | Measure | Result |
 | --- | --- |

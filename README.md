@@ -64,6 +64,8 @@ ky-evals test --out accepted.json
 ky-evals test --baseline accepted.json
 ```
 
+Removing or weakening an accepted case, or loosening a limit, also blocks until you save a new baseline. [What is and is not detected](docs/suite.md#compare-versions) (not yet in a release).
+
 ```yaml
 - uses: karthikreddyyalala/Evals@v0.3.0rc5
   with:
