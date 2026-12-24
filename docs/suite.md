@@ -152,7 +152,7 @@ This plants faults in the saved results, such as a blank reply or a repeated ref
 - uses: actions/setup-python@v5
   with: {python-version: '3.12'}
 - run: pip install -r requirements.txt
-- uses: karthikreddyyalala/Evals@v0.3.0rc6
+- uses: karthikreddyyalala/Evals@v0.3.0rc7
   with:
     suite: evals/suite.json
     baseline: evals/accepted.json
