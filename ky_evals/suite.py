@@ -437,6 +437,46 @@ def _blocked(rows, cases, summary, comparison, limits):
     return reasons
 
 
+def _check_baseline(baseline):
+    """Refuse, before the application runs, a baseline that cannot show what was loosened."""
+    try:
+        limits, trials = baseline["limits"], baseline["summary"]["trials_per_case"]
+        _require(not baseline.get("partial") and type(trials) is int, "")
+        for name, default in LIMITS.items():
+            value = limits.get(name, default)
+            _require(type(value) is bool if name == "allow_unreviewed" else value is default is None or _number(value), "")
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise ValueError("the baseline is not a report saved by ky-evals test --out on the whole suite: save a new baseline") from None
+
+
+def _looser(name, new, old):
+    if name == "allow_unreviewed":
+        return new and not old
+    return old is not None and (new is None or (new < old if name.startswith("min_") else new > old))
+
+
+def _weakened(rows, baseline, limits, trials):
+    """List what makes this run easier to pass than the accepted one. Only a new baseline approves it."""
+    old, new = {row["id"]: row for row in baseline["cases"]}, {row["id"]: row for row in rows}
+    # A draft that was never scored protected nothing.
+    scored = [i for i, row in old.items() if row["pass_rate"] is not None]
+    kept = [i for i in scored if i in new]
+    found = [(label, ids) for label, ids in (
+        ("removed since the baseline", [i for i in scored if i not in new]),
+        ("changed since the baseline", [i for i in kept if new[i]["digest"] != old[i]["digest"]]),
+        ("no longer scored", [i for i in kept if new[i]["pass_rate"] is None]),
+        ("no longer critical", [i for i in kept if old[i].get("critical") and not new[i].get("critical")])) if ids]
+    reasons = [f"{label}: {', '.join(ids)}" for label, ids in found]
+    reasons = [r + " (the case, its check code or k differs, or an older Evals saved the baseline)"
+               if r.startswith("changed") else r for r in reasons]
+    before = baseline["limits"]
+    reasons += [f"limit {name} is looser than in the baseline" for name, default in LIMITS.items()
+                if _looser(name, limits[name], before.get(name, default))]
+    if trials < baseline["summary"]["trials_per_case"]:
+        reasons.append(f"{trials} trials per case is fewer than the {baseline['summary']['trials_per_case']} in the baseline")
+    return [*reasons, "review the change, then save a new baseline with --out"] if reasons else []
+
+
 def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None, progress=lambda message: None):
     """Run a suite and return its report. report["passed"] is the release decision.
 
@@ -444,6 +484,9 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     """
     path = Path(path).resolve()
     config, cases = _load_suite(path, trials)
+    if baseline is not None:
+        _require(not only, "a run of selected cases cannot be compared with a baseline")
+        _check_baseline(baseline)
     if only:
         _require(not set(only) - {case["id"] for case in cases}, f"no such case: {sorted(set(only) - {c['id'] for c in cases})}")
         cases = [case for case in cases if case["id"] in only or case.get("variant_of") in only]
@@ -451,9 +494,10 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     # Keep application output out of the machine-readable report.
     with redirect_stdout(sys.stderr):
         app = load(config["app"])
-        for case in cases:
-            if "custom" in case.get("expect", {}):
-                load(case["expect"]["custom"])
+        checks = dict.fromkeys(case["expect"]["custom"] for case in cases if "custom" in case.get("expect", {}))
+        for target in checks:
+            load(target)
+            checks[target] = grader.identity(target, path.parent)
         judged = any("judge" in case.get("expect", {}) for case in cases)
         judge = load(config["judge"]) if judged else None
         judge_code = grader.identity(config["judge"], path.parent) if judged else None
@@ -462,8 +506,14 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
             ready = bool(case.get("expect")) and "todo" not in case
             runs = [_trial(app, case, config["k"], load, loop, judge) for _ in range(config["trials"])] if ready else []
             passes = sum(run["passed"] for run in runs)
+            # What decides a pass besides the case itself. Plain cases keep the digest of older reports.
+            expect = case.get("expect", {})
+            decides = [judge_code] if "judge" in expect else []
+            decides += [["custom", checks[expect["custom"]]]] if "custom" in expect else []
+            decides += [["k", config["k"]]] if "sources" in expect else []
             rows.append(dict(id=case["id"], method=case.get("method"), group=case.get("group"),
-                             digest=_digest([case["input"], case.get("expect", {}), *([judge_code] if "judge" in case.get("expect", {}) else [])]),
+                             digest=_digest([case["input"], expect, *decides]),
+                             **dict(critical=True) if case.get("critical") else {},
                              input_digest=_digest(case["input"]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
@@ -473,6 +523,10 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     summary = _summary(rows, cases, config)
     comparison = _compare(rows, cases, baseline) if baseline is not None else None
     blocked = _blocked(rows, cases, summary, comparison, config["limits"])
+    if comparison:
+        blocked += _weakened(rows, baseline, config["limits"], config["trials"])
+    if only:
+        blocked.insert(0, "only selected cases ran, so this is not a release decision")
     tested = {row["method"] for row in rows if row["trials"]}
     tested |= {key for key, ran in (("prompt_sensitivity", summary.get("wording")), ("rubric", summary.get("judge"))) if ran}
     wanted = config["methods"] or sorted(tested - {None})

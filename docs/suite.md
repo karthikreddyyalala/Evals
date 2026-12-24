@@ -93,6 +93,8 @@ By default every case must pass, no case may get worse than the baseline and no 
 
 `ky-evals test` exits 0 when the release passes, 1 when it is blocked and 2 when the input is invalid.
 
+`--case` runs selected cases while you debug. Such a run always exits 1, because it is not a release decision, and it cannot be used with `--baseline`.
+
 **Repeat trials.** AI output varies, so one success proves little. With `trials` set to 5, the report shows the pass rate and the estimated chance of passing five times in a row. For `c` passes in `n` trials, the chance of passing `k` in a row is `C(c, k) / C(n, k)`, averaged over cases. This is the pass^k measure from [τ-bench](https://arxiv.org/abs/2406.12045).
 
 ## Compare versions
@@ -102,7 +104,33 @@ ky-evals test --out accepted.json
 ky-evals test --baseline accepted.json
 ```
 
-The report lists each case that improved or got worse, even when the average is unchanged. Changed cases are left out of the comparison and counted. Changing `k` or the code of a custom check is not detected, so save a new baseline when you do. With at least 10 independent groups it adds a 95% interval, treating cases that share a `group` as related.
+The report lists each case that improved or got worse, even when the average is unchanged. With at least 10 independent groups it adds a 95% interval, treating cases that share a `group` as related.
+
+A release is also blocked when this run is easier to pass than the accepted one. The report names the cases:
+
+- A scored case was removed, or renamed.
+- A scored case changed: its input, `expect`, grader code, custom check file, or `k` if it uses `sources`.
+- A scored case is now a draft, or is no longer `critical`.
+- A release limit is looser, or there are fewer trials per case.
+
+`max_regressions` does not excuse any of these. Added cases, tighter limits and more trials do not block.
+
+**Approve a change on purpose.** Save a new baseline, read the difference, then replace the old file in your pull request. `--out` never overwrites.
+
+```sh
+ky-evals test --out new-baseline.json
+mv new-baseline.json accepted.json
+```
+
+This only protects you if someone reviews changes to the baseline and to the workflow that names it. Whoever can edit them can approve their own change.
+
+**What is not detected:**
+
+- Changes to your application or adapter that fake a good result. Evals trusts the reply, `calls`, `state` and `sources` your code returns.
+- Changes to files that a custom check or grader imports, or to data it reads. Only the file holding the function is hashed, and nothing is hashed for a module without a source file. Keep checks in their own file, not in `app.py`, or every change to the application counts as a changed check.
+- A model that changes behind the same name, for the application or the grader.
+- A baseline that was edited by hand.
+- Baselines saved before this version do not record `critical`, so removing it is not detected until you save a new one. Their cases with `custom` or `sources` checks show as changed once.
 
 With few trials a case can drop by chance. Increase `trials` before deciding a small change is real.
 

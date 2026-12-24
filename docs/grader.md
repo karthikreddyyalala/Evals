@@ -39,7 +39,7 @@ Name it in `suite.json`:
 
 The grader answers pass, fail or abstain. Only a pass passes. A doubt, a blank reply, an unreadable answer or a grader that crashes fails the case and is named in the report. Explanations can quote your users, so they appear only in the report saved with `--out`.
 
-Changing `judge.py` makes earlier results incomparable, and Evals leaves those cases out of the baseline comparison. It cannot see a model that changes behind the same name.
+Changing `judge.py` makes earlier results incomparable, and a comparison with an older baseline blocks until you save a new one. It cannot see a model that changes behind the same name.
 
 ## 3. Compare it with people
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a release gate bypass: with `--baseline`, removing or weakening the case that catches a bug passed. Removed or changed cases, cases turned into drafts, dropped `critical` marks, looser limits and fewer trials now block, and the report names them. **If you mean the change, save a new baseline with `--out` and review it.**
+- `--case` is for debugging: a partial run now exits 1, cannot be compared with a baseline and cannot be used as one.
+- Changes to a custom check file, to `k` for `sources` checks and to a grader module are now detected.
+- A baseline saved by an older version still loads. Its cases with `custom` or `sources` checks show as changed once, so save a new baseline.
+
 ## 0.3.0rc5
 
 - Install with `pip install ky-evals`. The package was called `ky-retrieval-evals`, so run `pip uninstall ky-retrieval-evals` first if you installed an earlier version.

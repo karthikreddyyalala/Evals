@@ -18,9 +18,11 @@ INSTRUCTION = ("Decide whether the answer meets the criterion. Judge only that c
 
 
 def identity(target, folder):
-    """Name the grader and its code, so changing either makes results incomparable."""
-    path = folder / target.rpartition(":")[0]
-    return [target, sha256(path.read_bytes()).hexdigest() if path.suffix == ".py" else None]
+    """Name a grader or check and hash its file, so changing either is noticed. The module must be loaded."""
+    source = target.rpartition(":")[0]
+    path = folder / source if source.endswith(".py") else getattr(sys.modules.get(source), "__file__", None)
+    # A checkout with Windows line endings is the same code.
+    return [target, sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() if path else None]
 
 
 def _decide(raw):
