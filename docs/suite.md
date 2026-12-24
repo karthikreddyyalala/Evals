@@ -129,8 +129,9 @@ This only protects you if someone reviews changes to the baseline and to the wor
 - Changes to your application or adapter that fake a good result. Evals trusts the reply, `calls`, `state` and `sources` your code returns.
 - Changes to files that a custom check or grader imports, or to data it reads. Only the file holding the function is hashed, and nothing is hashed for a module without a source file. Keep checks in their own file, not in `app.py`, or every change to the application counts as a changed check.
 - A model that changes behind the same name, for the application or the grader.
+- A newer Evals that matches checks differently. Read the changelog when you upgrade.
 - A baseline that was edited by hand.
-- Baselines saved before this version do not record `critical`, so removing it is not detected until you save a new one. Their cases with `custom` or `sources` checks show as changed once.
+- Baselines saved before this version do not record `critical`, so removing it is not detected until you save a new one. Their cases with `custom` or `sources` checks show as changed once, as do `judge` cases whose grader is `package.module:function` or whose baseline came from a checkout with Windows line endings.
 
 With few trials a case can drop by chance. Increase `trials` before deciding a small change is real.
 
