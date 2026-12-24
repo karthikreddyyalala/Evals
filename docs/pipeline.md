@@ -7,7 +7,8 @@ in the menu. You can also open [the local example](http://127.0.0.1:8765/try) on
    observed value. The fixture expects 30 days and the sample says 14 days.
 2. Change the fictional output to 30 days and rerun. All three checks pass.
    In real evaluations keep observed outputs unchanged and fix the application.
-3. Download decisions.json, expected.json, observed.json and report.json.
+3. Download expected.json, observed.json and report.json. decisions.json is
+   under **Files behind this demo**.
    Replay the same inputs from the directory containing the downloads.
 
 ```sh

@@ -77,7 +77,7 @@ def example():
     return f"""<section class="sample"><h2>Try the return policy example</h2>
 <p>Synthetic data. A customer asks how long the return window is. The right answer is 30 days.
 Which mistake did the grader miss?</p>
-<div class="comparison" tabindex="0" role="region" aria-label="Example marks"><table>
+<div class="comparison marks" tabindex="0" role="region" aria-label="Example marks"><table>
 <thead><tr><th scope="col">App's answer</th><th scope="col">Grader</th><th scope="col">Person</th>
 <th scope="col">Result</th></tr></thead><tbody>{items}</tbody></table></div>
 <details class="example"><summary>See this grader's score</summary>{_scorecard(summary(rows, labels))}
