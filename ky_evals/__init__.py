@@ -2,7 +2,7 @@
 
 from .trace import ToolBlocked, traced
 
-__version__ = "0.3.0rc5"
+__version__ = "0.3.0rc6"
 __all__ = ["ToolBlocked", "run_suite", "traced"]
 
 
