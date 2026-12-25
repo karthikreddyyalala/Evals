@@ -93,7 +93,7 @@ _EXISTING = [
     ("correctness", 1, "answers", "semantic.md", ("openai_evals", "aie_book"), "Is the answer right?"),
     ("groundedness", 1, "answers", "commands.md", ("ragas", "ares"), "Does the supplied evidence support the answer?"),
     ("claims", 1, "answers", "design.md", ("factscore",), "Which individual statements are unsupported?"),
-    ("actions", 1, "actions", "pipeline.md", ("tau", "toolsandbox", "appworld"), "Did it take the right action and leave the right state?"),
+    ("actions", 1, "actions", "pipeline.md", ("tau", "toolsandbox"), "Did it take the right action and leave the right state?"),
 ]
 # ID, phase, areas, sources, question, definition, evidence, blind spot.
 _ADDED = [
@@ -249,7 +249,7 @@ _ADDED = [
      "Finding no leak covers only the routes you tried."),
     ("latency_cost", 2, _ALL, ("slo", "agents_matter"),
      "Is it fast and affordable enough?",
-     "Set limits for typical and slow requests, such as the median and 95th percentile, and for cost per successful task. Include retries. Compare versions on quality and cost together, since a small gain can cost far more.",
+     "Set limits for typical and slow requests, such as the median and 95th percentile, and for cost per successful task. Include retries. Compare versions on quality and cost together, since similar quality can come at very different costs.",
      ("timing and token counts per request", "realistic load"),
      "Results from a quiet test machine will not match production load."),
     ("release_gate", 2, _ALL, ("anthropic_evals", "error_bars"),

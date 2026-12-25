@@ -169,7 +169,7 @@ Compare ordered tool calls, exact arguments and final state with a reviewed fixt
 
 **Run it with Evals:** [pipeline.md](https://github.com/karthikreddyyalala/Evals/blob/main/docs/pipeline.md).
 
-Sources: [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)](https://arxiv.org/abs/2406.12045), [ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities (2024)](https://arxiv.org/abs/2408.04682), [AppWorld: A Controllable World of Apps and People for Benchmarking Interactive Coding Agents (2024)](https://aclanthology.org/2024.acl-long.850/)
+Sources: [τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains (2024)](https://arxiv.org/abs/2406.12045), [ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities (2024)](https://arxiv.org/abs/2408.04682)
 
 ### Does it admit when the sources have no answer?
 
@@ -525,7 +525,7 @@ Sources: [OWASP Top 10 for LLM Applications](https://genai.owasp.org/llm-top-10/
 
 ### Is it fast and affordable enough?
 
-Set limits for typical and slow requests, such as the median and 95th percentile, and for cost per successful task. Include retries. Compare versions on quality and cost together, since a small gain can cost far more.
+Set limits for typical and slow requests, such as the median and 95th percentile, and for cost per successful task. Include retries. Compare versions on quality and cost together, since similar quality can come at very different costs.
 
 - [ ] Have timing and token counts per request
 - [ ] Have realistic load
