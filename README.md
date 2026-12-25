@@ -37,7 +37,7 @@ Evals stopped the refund before it ran. Change `RETURN_DAYS` to 30 in `evals/app
 ky-evals init --goal "Answers customer questions and issues refunds"
 ```
 
-`evals/plan.md` lists what to test, the evidence each check needs, what it cannot show and the research behind it. The [knowledge base](https://github.com/karthikreddyyalala/Evals/blob/main/docs/knowledge-base.md) has 38 methods and 46 sources.
+`evals/plan.md` lists what to test, the evidence each check needs, what it cannot show and the research behind it. The [knowledge base](https://github.com/karthikreddyyalala/Evals/blob/main/docs/knowledge-base.md) has 42 methods and 58 sources.
 
 **2. Connect your application.** You wrap your own Python functions, so it does not depend on a framework. For an application in another language, call it from `respond` and return the tool calls it made.
 
@@ -105,7 +105,7 @@ Read the [suite guide](https://github.com/karthikreddyyalala/Evals/blob/main/doc
 | Reliability | Chance of passing several times in a row, crashes, latency and cost |
 | Every change | Cases that got worse, even when the average did not |
 
-It has no checks yet for images, voice, video or agents that operate a browser or desktop.
+It has no checks yet for images, voice or video, and only general guidance for agents that operate a browser or desktop.
 
 ## Check the numbers
 
