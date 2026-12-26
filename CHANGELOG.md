@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0rc9
 
 - Fixed a release gate bypass: with `--baseline`, a `custom` check or `judge` grader could be loosened by editing a helper it imports or a data file it reads. Imported project `.py` files are now covered, and the report names the file that differs.
 - New optional `check_files` in `suite.json` covers the data files your checks read. Older versions reject a suite that has it.
