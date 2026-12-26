@@ -147,7 +147,7 @@ This only protects you if someone reviews changes to the baseline and to the wor
 - A newer Evals that matches checks differently. Read the changelog when you upgrade.
 - A baseline that was edited by hand.
 - Baselines saved by 0.3.0rc5 or older do not record `critical`, so removing it is not detected until you save a new one. Their cases with `custom` or `sources` checks show as changed once, as do `judge` cases whose grader is `package.module:function` or whose baseline came from a checkout with Windows line endings.
-- With a baseline saved by 0.3.0rc8 or older, `custom` and `judge` cases show as changed once if the check or grader imports project files, or if you add `check_files`. Other cases are unaffected.
+- With a baseline saved by 0.3.0rc9 or older, `custom` and `judge` cases show as changed once if the check or grader imports project files, or if you add `check_files`. Other cases are unaffected.
 
 With few trials a case can drop by chance. Increase `trials` before deciding a small change is real.
 
@@ -168,7 +168,7 @@ This plants faults in the saved results, such as a blank reply or a repeated ref
 - uses: actions/setup-python@v5
   with: {python-version: '3.12'}
 - run: pip install -r requirements.txt
-- uses: karthikreddyyalala/Evals@v0.3.0rc8
+- uses: karthikreddyyalala/Evals@v0.3.0rc9
   with:
     suite: evals/suite.json
     baseline: evals/accepted.json
