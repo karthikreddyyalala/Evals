@@ -21,7 +21,7 @@ class Folder(unittest.TestCase):
         self.root = Path(folder.name)
 
     def command(self, *args):
-        return subprocess.run([sys.executable, "-I", "-c", SCRIPT, "suite.json", *args], cwd=self.root,
+        return subprocess.run([sys.executable, "-I", "-B", "-c", SCRIPT, "suite.json", *args], cwd=self.root,
                               capture_output=True, text=True, encoding="utf-8")
 
 

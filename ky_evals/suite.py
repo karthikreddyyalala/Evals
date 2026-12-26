@@ -9,7 +9,8 @@ from importlib.util import module_from_spec, spec_from_file_location
 import inspect
 import json
 from math import ceil, comb, isfinite
-from pathlib import Path
+import os
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 from statistics import fmean, median
 import sys
@@ -85,14 +86,23 @@ def _load_suite(path, trials):
     _require(isinstance(config, dict) and config.get("schema_version") == 1
              and isinstance(config.get("app"), str) and isinstance(config.get("cases"), str),
              "a suite needs schema_version 1, app and cases")
-    config = dict(dict(trials=1, k=5, limits={}, methods=[]), **config)
-    unknown = config.keys() - {"schema_version", "app", "cases", "trials", "k", "limits", "methods", "judge"}
+    config = dict(dict(trials=1, k=5, limits={}, methods=[], check_files=[]), **config)
+    unknown = config.keys() - {"schema_version", "app", "cases", "trials", "k", "limits", "methods", "judge", "check_files"}
     _require(not unknown, f"unknown suite settings: {sorted(unknown)}")
     if trials is not None:
         config["trials"] = trials
     for key in ("trials", "k"):
         _require(type(config[key]) is int and 1 <= config[key] <= 1000, f"{key} must be a whole number from 1 to 1000")
     _require("judge" not in config or isinstance(config["judge"], str) and ":" in config["judge"], "judge must be file.py:function")
+    declared = config["check_files"]
+    _require(isinstance(declared, list), "check_files must be a list of paths relative to the suite")
+    if declared:
+        _check_ids(declared, "check_files")
+    for name in declared:
+        _require(not PurePosixPath(name).is_absolute() and not PureWindowsPath(name).anchor,
+                 f"check_files: {name} must be relative to the suite")
+        _require((path.parent / name).is_file(), f"check_files: no such file: {name}")
+    config["check_files"] = [Path(name).as_posix() for name in declared]
     limits = config["limits"]
     _require(isinstance(limits, dict) and not limits.keys() - LIMITS.keys(), f"limits may contain only {', '.join(LIMITS)}")
     for key, value in limits.items():
@@ -160,6 +170,45 @@ def _loader(folder):
         _require(callable(function), f"{target} is not a function")
         return function
     return load
+
+
+def _check_files(config, cases, suite, roots, note):
+    """For each check and grader, hash the project files it imports and the declared files.
+
+    Returns {target: (own, extra)}. Each maps a path relative to the suite to a hash. Only extra joins the digest,
+    so a check that needs no other file keeps the digest of older reports.
+    """
+    folder = suite.parent
+
+    def name(path):
+        try:
+            return Path(os.path.relpath(path, folder)).as_posix()
+        except ValueError:  # Another Windows drive.
+            return path.as_posix()[len(path.anchor):]
+
+    app = grader.reached(config["app"], folder, roots)[1]
+    declared = {item: grader.file_hash(folder / item) for item in config["check_files"]}
+    covered = {name(suite), name(folder / config["cases"]), *declared}
+    targets = [case["expect"]["custom"] for case in cases if "custom" in case.get("expect", {})]
+    targets += [config["judge"]] if any("judge" in case.get("expect", {}) for case in cases) else []
+    found, shared, sources = {}, set(), set()
+    for target in dict.fromkeys(targets):
+        main, files = grader.reached(target, folder, roots)
+        imported = files - app - {main}
+        shared |= files & app - {main}
+        sources |= imported | ({main} if main else set())
+        found[target] = ({name(main): grader.file_hash(main)} if main else {},
+                         {**{name(path): grader.file_hash(path) for path in imported}, **declared})
+    covered.update(*(files for pair in found.values() for files in pair), map(name, app))
+    for source in sorted(sources):
+        for other in sorted(set(grader.named_files(source))):
+            if name(other) not in covered:
+                note(f"note: {name(source)} names {name(other)}, which is not in check_files. "
+                     "If the check reads it, add it to check_files in suite.json.")
+    if shared:
+        note(f"note: the application also imports {', '.join(sorted(map(name, shared)))}, "
+             "so a change there is not treated as a changed check.")
+    return found
 
 
 def _text(value):
@@ -461,14 +510,21 @@ def _weakened(rows, baseline, limits, trials):
     # A draft that was never scored protected nothing.
     scored = [i for i, row in old.items() if row["pass_rate"] is not None]
     kept = [i for i in scored if i in new]
+    changed = [i for i in kept if new[i]["digest"] != old[i]["digest"]]
+    differ = set()
+    for i in changed:
+        before, after = old[i].get("files"), new[i].get("files")
+        if isinstance(before, dict) and isinstance(after, dict):
+            differ |= {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
+    why = (f"check files that differ: {', '.join(sorted(differ))}" if differ
+           else "the case, its check code or k differs, or an older Evals saved the baseline")
     found = [(label, ids) for label, ids in (
         ("removed since the baseline", [i for i in scored if i not in new]),
-        ("changed since the baseline", [i for i in kept if new[i]["digest"] != old[i]["digest"]]),
+        ("changed since the baseline", changed),
         ("no longer scored", [i for i in kept if new[i]["pass_rate"] is None]),
         ("no longer critical", [i for i in kept if old[i].get("critical") and not new[i].get("critical")])) if ids]
     reasons = [f"{label}: {', '.join(ids)}" for label, ids in found]
-    reasons = [r + " (the case, its check code or k differs, or an older Evals saved the baseline)"
-               if r.startswith("changed") else r for r in reasons]
+    reasons = [f"{r} ({why})" if r.startswith("changed") else r for r in reasons]
     before = baseline["limits"]
     reasons += [f"limit {name} is looser than in the baseline" for name, default in LIMITS.items()
                 if _looser(name, limits[name], before.get(name, default))]
@@ -492,6 +548,8 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
         cases = [case for case in cases if case["id"] in only or case.get("variant_of") in only]
     load = _loader(path.parent)
     # Keep application output out of the machine-readable report.
+    places = {str(path.parent.parent), str(path.parent), str(Path.cwd())}
+    roots = [Path(place) for place in dict.fromkeys(sys.path) if place in places]
     with redirect_stdout(sys.stderr):
         app = load(config["app"])
         checks = dict.fromkeys(case["expect"]["custom"] for case in cases if "custom" in case.get("expect", {}))
@@ -501,6 +559,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
         judged = any("judge" in case.get("expect", {}) for case in cases)
         judge = load(config["judge"]) if judged else None
         judge_code = grader.identity(config["judge"], path.parent) if judged else None
+        covers = _check_files(config, cases, path, roots, progress)
         rows, loop = [], asyncio.new_event_loop()
         for case in cases:
             ready = bool(case.get("expect")) and "todo" not in case
@@ -511,9 +570,15 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
             decides = [judge_code] if "judge" in expect else []
             decides += [["custom", checks[expect["custom"]]]] if "custom" in expect else []
             decides += [["k", config["k"]]] if "sources" in expect else []
+            used = [covers[target] for target in ([config["judge"]] if "judge" in expect else [])
+                    + ([expect["custom"]] if "custom" in expect else [])]
+            extra = {name: digest for _, files in used for name, digest in files.items()}
+            decides += [["files", sorted(extra.items())]] if extra else []
+            files = {**{name: digest for own, _ in used for name, digest in own.items()}, **extra}
             rows.append(dict(id=case["id"], method=case.get("method"), group=case.get("group"),
                              digest=_digest([case["input"], expect, *decides]),
                              **dict(critical=True) if case.get("critical") else {},
+                             **dict(files=files) if files else {},
                              input_digest=_digest(case["input"]),
                              status="unreviewed" if not ready else "pass" if passes == len(runs) else "flaky" if passes else "fail",
                              passes=passes, pass_rate=passes / len(runs) if runs else None, trials=runs))
