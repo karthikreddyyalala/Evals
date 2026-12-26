@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0rc8
 
 - The knowledge base adds 4 methods: whether the tests themselves are right, whether it did what it says it did, whether it could pass without doing the work, and agents that operate a browser or desktop. It adds 12 sources.
 - The methods for grader checks, simulated users and cost now cover more risks. The knowledge base links to the awesome-evals list.
