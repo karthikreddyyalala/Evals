@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Fixed a release gate bypass: with `--baseline`, a `custom` check or `judge` grader could be loosened by editing a helper it imports or a data file it reads. Imported project `.py` files are now covered, and the report names the file that differs.
+- New optional `check_files` in `suite.json` covers the data files your checks read. Older versions reject a suite that has it.
+- **Save a new baseline once** if a check or grader imports project files that the application does not, or if you add `check_files`. Other baselines work as before.
+- Still not detected: undeclared data files, files the application also imports, imports made while running or found through `PYTHONPATH`, installed packages, model names from environment variables and hand-edited baselines.
+
 ## 0.3.0rc8
 
 - The knowledge base adds 4 methods: whether the tests themselves are right, whether it did what it says it did, whether it could pass without doing the work, and agents that operate a browser or desktop. It adds 12 sources.
