@@ -10,6 +10,7 @@ from tests.test_release_gate import ROOT, Folder
 # Each run is a new process, because sys.modules keeps an old helper within one.
 RC8 = {"c": "a6c2b10ccd84f78bd9156132404a0515c1bbba1c0cbb35bfe97c6d1116863a59",
        "j": "8ad011efd90c865e2b3bd601c973529105b75db2a3d04450a29df2e308d02a03"}
+APP_ONLY = "f9c917763ae981cdaa1099285f0223dfd975be932ae17cf84eee03df6e742438"
 VERDICT = """return '{"rationale": "fine", "verdict": "pass"}'"""
 PLAIN = {"app.py": "def respond(t): return 'ok'\n",
          "checks.py": "def good(case, result):\n    return result['output'] == 'ok'\n",
@@ -74,6 +75,7 @@ class ImportTests(Suite):
         files = dict(PLAIN, **{"checks.py": "from app import respond\n\n" + PLAIN["checks.py"]})
         self.project(files)
         self.assertIn("the application also imports app.py", self.save())
+        self.assertEqual(self.digests()["c"], APP_ONLY)
         self.write("app.py", PLAIN["app.py"] + "# refactor\n")
         self.passes()
 
@@ -125,6 +127,22 @@ class ImportTests(Suite):
         self.save()
         (root / "shared.py").write_text("OK = 'ok'  # looser\n", encoding="utf-8")
         self.blocks("check files that differ: ../shared.py")
+
+    def test_a_relative_import_named_like_a_builtin_is_followed(self):
+        files = dict(PLAIN, **{"rules/__init__.py": "", "rules/time.py": "OK = 'ok'\n",
+                               "rules/checks.py": "from .time import OK\n\ndef good(case, result): return result['output'] == OK\n"})
+        self.project(files, [dict(id="c", input="q", expect=dict(custom="rules.checks:good"))])
+        self.save()
+        self.write("rules/time.py", "OK = 'ok'  # looser\n")
+        self.blocks("check files that differ: rules/time.py")
+
+    def test_changed_files_do_not_hide_an_edited_case(self):
+        other = dict(id="e", input="q", expect=dict(equals="ok", custom="checks.py:good"))
+        self.project(PROJECT, [*CASES, other])
+        self.save()
+        self.project(PROJECT, [*CASES, dict(other, expect=dict(custom="checks.py:good"))])
+        self.write("helper.py", PROJECT["helper.py"] + "# looser\n")
+        self.blocks("the case, its check code or k differs", "check files that differ: helper.py")
 
     def test_a_helper_the_application_starts_to_import_blocks(self):
         self.project(PROJECT, app="app.py:respond")

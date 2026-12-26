@@ -516,8 +516,8 @@ def _weakened(rows, baseline, limits, trials):
         before, after = old[i].get("files"), new[i].get("files")
         if isinstance(before, dict) and isinstance(after, dict):
             differ |= {name for name in before.keys() | after.keys() if before.get(name) != after.get(name)}
-    why = (f"check files that differ: {', '.join(sorted(differ))}" if differ
-           else "the case, its check code or k differs, or an older Evals saved the baseline")
+    why = "the case, its check code or k differs, or an older Evals saved the baseline"
+    why += f"; check files that differ: {', '.join(sorted(differ))}" if differ else ""
     found = [(label, ids) for label, ids in (
         ("removed since the baseline", [i for i in scored if i not in new]),
         ("changed since the baseline", changed),
@@ -549,7 +549,7 @@ def run_suite(path="evals/suite.json", *, baseline=None, trials=None, only=None,
     load = _loader(path.parent)
     # Keep application output out of the machine-readable report.
     places = {str(path.parent.parent), str(path.parent), str(Path.cwd())}
-    roots = [Path(place) for place in dict.fromkeys(sys.path) if place in places]
+    roots = list(dict.fromkeys(Path(place).resolve() for place in sys.path if place in places))
     with redirect_stdout(sys.stderr):
         app = load(config["app"])
         checks = dict.fromkeys(case["expect"]["custom"] for case in cases if "custom" in case.get("expect", {}))

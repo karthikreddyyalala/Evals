@@ -68,9 +68,10 @@ def _imported(path, roots):
             places = [path.parents[node.level - 1]] if node.level else roots
         else:
             continue
+        # A project folder called ky_evals is this package, not part of a check. A relative import is never either.
+        skip = () if getattr(node, "level", 0) else ("ky_evals", *sys.builtin_module_names)
         for parts in wanted:
-            # A project folder called ky_evals is this package, not part of a check.
-            if parts and parts[0] not in ("ky_evals", *sys.builtin_module_names):
+            if parts and parts[0] not in skip:
                 yield from _find(parts, places)
 
 
@@ -83,10 +84,10 @@ def reached(target, folder, roots):
         main, packages = getattr(sys.modules.get(source), "__file__", None), _find(source.split("."), roots)
     if not main:
         return None, set()
-    main = Path(os.path.normpath(main))
+    main = Path(main).resolve()
     seen, todo = set(), [main, *packages]
     while todo:
-        path = Path(os.path.normpath(todo.pop()))
+        path = todo.pop().resolve()
         # Installed packages are not part of the project.
         if path not in seen and (path == main or not {"site-packages", "dist-packages"} & set(path.parts)):
             seen.add(path)
@@ -99,7 +100,7 @@ def named_files(source):
     for node in _tree(source):
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value and not Path(node.value).anchor:
             try:
-                found = Path(os.path.normpath(source.parent / node.value))
+                found = (source.parent / node.value).resolve()
                 if found.is_file():
                     yield found
             except (OSError, ValueError):  # A long text is not a file name.
