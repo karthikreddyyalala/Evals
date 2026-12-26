@@ -1,8 +1,10 @@
 """Grade replies with an AI model, then measure that model against people."""
 import argparse
+import ast
 from asyncio import CancelledError
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -21,8 +23,88 @@ def identity(target, folder):
     """Name a grader or check and hash its file, so changing either is noticed. The module must be loaded."""
     source = target.rpartition(":")[0]
     path = folder / source if source.endswith(".py") else getattr(sys.modules.get(source), "__file__", None)
+    return [target, file_hash(path) if path else None]
+
+
+def file_hash(path):
     # A checkout with Windows line endings is the same code.
-    return [target, sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest() if path else None]
+    return sha256(Path(path).read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+
+
+def _find(parts, roots):
+    """The files Python would run to import a dotted name from these folders. Nothing is imported."""
+    for folder in roots:
+        files = []
+        for number, part in enumerate(parts, 1):
+            package, module = folder / part / "__init__.py", folder / f"{part}.py"
+            if package.is_file():
+                files.append(package)
+            elif number == len(parts) and module.is_file():
+                files.append(module)
+            elif module.is_file() or not (folder / part).is_dir():
+                break
+            folder = folder / part
+        else:
+            if files:
+                return files
+    return []
+
+
+def _tree(path):
+    try:
+        return list(ast.walk(ast.parse(path.read_bytes())))
+    except (SyntaxError, ValueError, RecursionError):
+        return []
+
+
+def _imported(path, roots):
+    for node in _tree(path):
+        if isinstance(node, ast.Import):
+            wanted, places = [alias.name.split(".") for alias in node.names], roots
+        elif isinstance(node, ast.ImportFrom) and node.level <= len(path.parents):
+            head = node.module.split(".") if node.module else []
+            # "from package import name" may name a submodule.
+            wanted = [head, *([*head, alias.name] for alias in node.names if alias.name != "*")]
+            places = [path.parents[node.level - 1]] if node.level else roots
+        else:
+            continue
+        # A project folder called ky_evals is this package, not part of a check. A relative import is never either.
+        skip = () if getattr(node, "level", 0) else ("ky_evals", *sys.builtin_module_names)
+        for parts in wanted:
+            if parts and parts[0] not in skip:
+                yield from _find(parts, places)
+
+
+def reached(target, folder, roots):
+    """A target's own file, and every project file that running it may import, itself included."""
+    source = target.rpartition(":")[0]
+    if source.endswith(".py"):
+        main, packages = folder / source, []
+    else:
+        main, packages = getattr(sys.modules.get(source), "__file__", None), _find(source.split("."), roots)
+    if not main:
+        return None, set()
+    main = Path(main).resolve()
+    seen, todo = set(), [main, *packages]
+    while todo:
+        path = todo.pop().resolve()
+        # Installed packages are not part of the project.
+        if path not in seen and (path == main or not {"site-packages", "dist-packages"} & set(path.parts)):
+            seen.add(path)
+            todo += _imported(path, roots) if path.suffix == ".py" else []
+    return main, seen
+
+
+def named_files(source):
+    """Files beside a source file that its text names, such as data it may read."""
+    for node in _tree(source):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value and not Path(node.value).anchor:
+            try:
+                found = (source.parent / node.value).resolve()
+                if found.is_file():
+                    yield found
+            except (OSError, ValueError):  # A long text is not a file name.
+                pass
 
 
 def _decide(raw):
