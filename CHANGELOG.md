@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The knowledge base adds 4 methods: whether the tests themselves are right, whether it did what it says it did, whether it could pass without doing the work, and agents that operate a browser or desktop. It adds 12 sources.
+- The methods for grader checks, simulated users and cost now cover more risks. The knowledge base links to the awesome-evals list.
+- The advisor now recommends `ky-evals mutate`.
+
 ## 0.3.0rc7
 
 - Studio has a new interface. Every page shares one menu. A release result shows passed or blocked first, then why, and marks the conversation turn that caused it.

@@ -157,6 +157,23 @@ class AdviseTests(unittest.TestCase):
     def test_what_is_missing_is_stated(self):
         self.assertIn("images, voice", catalog_markdown())
 
+    def test_checking_the_tests_and_claims(self):
+        known = {m["id"]: m for m in methods()}
+        self.assertEqual(set(known["test_validity"]["guides"].values()), {"mutate.md"})
+        self.assertEqual(set(known["test_validity"]["guides"]), set(AREAS))
+        self.assertIn("does not find wrong reference answers", known["test_validity"]["support"])
+        self.assertEqual(known["false_success"]["guides"], {"actions": "suite.md"})
+        self.assertIn("you write", known["false_success"]["support"])
+        for key in ("shortcuts", "computer_use"):
+            self.assertEqual(known[key]["guides"], {}, key)
+        self.assertEqual(known["computer_use"]["areas"], ["actions"])
+        self.assertTrue(known["computer_use"]["question"].startswith("If it "))
+        self.assertIn("mutate.md", markdown(advise("Answers questions about refunds")))
+
+    def test_catalog_points_to_further_reading(self):
+        self.assertIn("https://github.com/benchflow-ai/awesome-evals", catalog_markdown())
+        self.assertIn("only general guidance for agents that operate a browser or desktop", catalog_markdown())
+
     def test_negated_words_become_questions(self):
         for goal, area in (("Answers questions but never classifies tickets", "classification"),
                            ("Search policies without a chat history", "conversation")):
